@@ -26,7 +26,6 @@ export default tseslint.config(
   },
   {
     rules: {
-      // TypeScript rules
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
@@ -36,7 +35,6 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/consistent-type-exports': 'error',
 
-      // Code style - NestJS/TypeScript best practices
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
       'arrow-body-style': ['error', 'as-needed'],
       'no-else-return': 'error',
@@ -46,7 +44,7 @@ export default tseslint.config(
       'prefer-arrow-callback': 'error',
       'object-shorthand': ['error', 'always'],
       'prefer-template': 'error',
-      'no-console': 'off', // Allow console.log for debugging in dev
+      'no-console': 'off',
     },
   },
 );

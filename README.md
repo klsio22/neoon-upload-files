@@ -35,30 +35,30 @@ Sistema modular de gerenciamento de arquivos construído com NestJS para servido
 
 \`\`\`
 ┌─────────────────────────────────────────────────────────┐
-│                    NestJS Application                   │
-│                                                         │
-│  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐ │
-│  │ FilesModule │  │  S3Module    │  │ ConfigModule  │ │
-│  └──────┬──────┘  └──────┬───────┘  └───────────────┘ │
-│         │                │                             │
-│  ┌──────▼──────┐  ┌──────▼───────┐                    │
-│  │FilesService │  │  S3Service   │  ← IAM Role        │
-│  └──────┬──────┘  └──────┬───────┘                    │
-│         │                │                             │
-│  ┌──────▼───────────────┬▼───────┐                    │
-│  │  StorageService               │                    │
-│  │  (Filesystem Abstraction)     │                    │
-│  └───────────────────────────────┘                    │
+│ NestJS Application │
+│ │
+│ ┌─────────────┐ ┌──────────────┐ ┌───────────────┐ │
+│ │ FilesModule │ │ S3Module │ │ ConfigModule │ │
+│ └──────┬──────┘ └──────┬───────┘ └───────────────┘ │
+│ │ │ │
+│ ┌──────▼──────┐ ┌──────▼───────┐ │
+│ │FilesService │ │ S3Service │ ← IAM Role │
+│ └──────┬──────┘ └──────┬───────┘ │
+│ │ │ │
+│ ┌──────▼───────────────┬▼───────┐ │
+│ │ StorageService │ │
+│ │ (Filesystem Abstraction) │ │
+│ └───────────────────────────────┘ │
 └─────────────────────────────────────────────────────────┘
-         │                            │
-         ▼                            ▼
-┌─────────────────┐        ┌──────────────────┐
-│  Local Storage  │        │   AWS S3 Bucket  │
-│   (EC2 Disk)    │        │  driver-files-   │
-│   ~/neoon-v1/   │        │  neoon-qbcore-v1 │
-│   resources/    │        │                  │
-└─────────────────┘        └──────────────────┘
-    (Fonte Verdade)           (Backup/Sync)
+│ │
+▼ ▼
+┌─────────────────┐ ┌──────────────────┐
+│ Local Storage │ │ AWS S3 Bucket │
+│ (EC2 Disk) │ │ driver-files- │
+│ ~/neoon-v1/ │ │ neoon-qbcore-v1 │
+│ resources/ │ │ │
+└─────────────────┘ └──────────────────┘
+(Fonte Verdade) (Backup/Sync)
 \`\`\`
 
 ---
@@ -130,8 +130,8 @@ GET /files/list?path=qb-core
 
 \`\`\`bash
 curl -X POST http://localhost:3000/files/upload \\
-  -F "file=@script.lua" \\
-  -F "path=qb-core/server/script.lua"
+-F "file=@script.lua" \\
+-F "path=qb-core/server/script.lua"
 \`\`\`
 
 ### ⬇️ Download de Arquivo

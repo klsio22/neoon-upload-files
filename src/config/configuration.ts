@@ -8,10 +8,7 @@ export default function configuration() {
     },
     storage: {
       localPath: process.env.LOCAL_RESOURCES_PATH || './resources',
-      maxFileSize: Number.parseInt(
-        process.env.MAX_FILE_SIZE || '524288000',
-        10,
-      ),
+      maxFileSize: Number.parseInt(process.env.MAX_FILE_SIZE || '524288000', 10),
       allowedExtensions: process.env.ALLOWED_FILE_EXTENSIONS?.split(',') || [
         '.lua',
         '.json',

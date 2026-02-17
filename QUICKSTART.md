@@ -17,6 +17,7 @@ cp .env.example .env
 ```
 
 Edite `.env` com seus valores:
+
 ```env
 LOCAL_RESOURCES_PATH=./resources  # Para dev local
 # OU
@@ -26,11 +27,13 @@ LOCAL_RESOURCES_PATH=/home/admin/neoon-v1/resources  # Para EC2
 ### 3️⃣ Prepare o Diretório (30 segundos)
 
 **Desenvolvimento Local:**
+
 ```bash
 mkdir -p resources
 ```
 
 **Produção EC2:**
+
 ```bash
 sudo bash setup-permissions.sh
 ```
@@ -38,11 +41,13 @@ sudo bash setup-permissions.sh
 ### 4️⃣ Execute (30 segundos)
 
 **Desenvolvimento:**
+
 ```bash
 npm run start:dev
 ```
 
 **Produção:**
+
 ```bash
 npm run build
 npm run start:prod
@@ -74,6 +79,7 @@ curl http://localhost:3000/files/list
 ## 🎯 Comandos Essenciais
 
 ### Listar Arquivos
+
 ```bash
 # Raiz
 curl http://localhost:3000/files/list
@@ -83,6 +89,7 @@ curl http://localhost:3000/files/list?path=qb-core
 ```
 
 ### Upload
+
 ```bash
 curl -X POST http://localhost:3000/files/upload \
   -F "file=@myfile.lua" \
@@ -90,11 +97,13 @@ curl -X POST http://localhost:3000/files/upload \
 ```
 
 ### Download
+
 ```bash
 curl -O http://localhost:3000/files/download/qb-core/server/myfile.lua
 ```
 
 ### Delete
+
 ```bash
 curl -X DELETE http://localhost:3000/files/qb-core/server/myfile.lua
 ```
@@ -109,6 +118,7 @@ curl -X DELETE http://localhost:3000/files/qb-core/server/myfile.lua
 4. Veja os resultados instantaneamente
 
 **Exemplo de requisição no api.http:**
+
 ```http
 ### Listar arquivos na raiz
 GET http://localhost:3000/files/list
@@ -119,6 +129,7 @@ GET http://localhost:3000/files/list
 ## 🔧 Solução Rápida de Problemas
 
 ### Porta 3000 em uso
+
 ```bash
 # Matar processo na porta 3000
 sudo lsof -ti:3000 | xargs kill -9
@@ -128,6 +139,7 @@ echo "PORT=3001" >> .env
 ```
 
 ### Erro de permissão
+
 ```bash
 # Dev local
 chmod 755 resources
@@ -137,6 +149,7 @@ sudo bash setup-permissions.sh
 ```
 
 ### S3 não conecta
+
 ```bash
 # Verificar IAM Role (apenas EC2)
 aws sts get-caller-identity
@@ -145,6 +158,7 @@ aws sts get-caller-identity
 ```
 
 ### Rebuild do zero
+
 ```bash
 rm -rf node_modules package-lock.json dist
 npm install
@@ -239,6 +253,7 @@ curl http://localhost:3000/files/metadata/sounds/large-file.ogg
 ## 📊 Monitoramento Simples
 
 ### Script de monitoramento contínuo
+
 ```bash
 #!/bin/bash
 # monitor.sh - Executar em outra janela do terminal
@@ -264,6 +279,7 @@ chmod +x monitor.sh
 ## 🔐 Segurança Básica
 
 ### Firewall (UFW)
+
 ```bash
 # Permitir apenas porta 3000
 sudo ufw allow 3000/tcp
@@ -271,11 +287,12 @@ sudo ufw enable
 ```
 
 ### Limitar acesso por IP (Nginx)
+
 ```nginx
 location /files {
     allow 192.168.1.0/24;  # Sua rede
     deny all;
-    
+
     proxy_pass http://localhost:3000;
 }
 ```

@@ -33,7 +33,9 @@ export class S3Service {
 
   constructor(private readonly configService: ConfigService) {
     const region = this.configService.get<string>('aws.region') || 'us-east-1';
-    this.bucketName = this.configService.get<string>('aws.s3Bucket') || 'driver-files-neoon-qbcore-v1';
+    this.bucketName =
+      this.configService.get<string>('aws.s3Bucket') ||
+      'driver-files-neoon-qbcore-v1';
 
     // Configuração do S3 Client com IAM Role via Instance Metadata
     this.s3Client = new S3Client({
@@ -46,7 +48,8 @@ export class S3Service {
       }),
     });
 
-    this.logger.log(`S3 Service initialized for bucket: ${this.bucketName} in region: ${region}`);
+    this.logger.log(`
+        S3 Service initialized for bucket: ${this.bucketName} in region: ${region}`);
   }
 
   /**
@@ -56,7 +59,7 @@ export class S3Service {
    */
   async uploadFile(
     key: string,
-    fileStream: NodeJS.ReadableStream,
+    fileStreamOrBuffer: NodeJS.ReadableStream | Buffer,
     contentType?: string,
   ): Promise<{ success: boolean; etag?: string; error?: string }> {
     if (this.circuitBreakerOpen) {
@@ -65,19 +68,26 @@ export class S3Service {
     }
 
     try {
-      // Converter stream para buffer
-      const chunks: Buffer[] = [];
-      const readable = fileStream as Readable;
+      let fileBuffer: Buffer;
 
-      for await (const chunk of readable) {
-        if (Buffer.isBuffer(chunk)) {
-          chunks.push(chunk);
-        } else {
-          chunks.push(Buffer.from(chunk as Buffer));
+      // Se já é um Buffer, usa diretamente; caso contrário, converte stream para buffer
+      if (Buffer.isBuffer(fileStreamOrBuffer)) {
+        fileBuffer = fileStreamOrBuffer;
+      } else {
+        const chunks: Buffer[] = [];
+        const readable = fileStreamOrBuffer as Readable;
+
+        for await (const chunk of readable) {
+          if (Buffer.isBuffer(chunk)) {
+            chunks.push(chunk);
+          } else {
+            chunks.push(Buffer.from(chunk as Buffer));
+          }
         }
+
+        fileBuffer = Buffer.concat(chunks);
       }
 
-      const fileBuffer = Buffer.concat(chunks);
       const fileSize = fileBuffer.length;
 
       this.logger.debug(`Uploading file ${key} with size ${fileSize} bytes`);
@@ -118,7 +128,9 @@ export class S3Service {
       const result = await this.s3Client.send(command);
 
       this.resetCircuitBreaker();
-      this.logger.log(`File uploaded to S3 (simple): ${key} (ETag: ${result.ETag})`);
+      this.logger.log(
+        `File uploaded to S3 (simple): ${key} (ETag: ${result.ETag})`,
+      );
 
       return { success: true, etag: result.ETag };
     } catch (error) {
@@ -349,6 +361,14 @@ export class S3Service {
         message: `S3 connection failed: ${err.message || 'Unknown error'}`,
       };
     }
+  }
+
+  /**
+   * Alias para health() method - usado pelo FilesService
+   */
+  async health(): Promise<boolean> {
+    const result = await this.healthCheck();
+    return result.healthy;
   }
 
   /**

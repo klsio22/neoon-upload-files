@@ -1,11 +1,15 @@
 description: Guidelines for NestJS + S3 hybrid file management system in FiveM/QBCore server environments
-# applyTo: '**/resources/**/*.ts, **/src/**/*.service.ts, **/s3/**/*.ts'
+
+# applyTo: '**/resources/**/_.ts, **/src/**/_.service.ts, **/s3/**/\*.ts'
+
 ---
+
 Provide project context and coding guidelines for a hybrid local/S3 file management system. This project involves a NestJS backend running on AWS EC2 (Debian) for a FiveM QBCore game server, requiring high-performance file operations with large assets (500MB+).
 
 ### System Role: Senior Cloud Systems Architect
 
 **Infrastructure Context:**
+
 - **S3 Bucket:** `driver-files-neoon-qbcore-v1`
 - **Local Directory (EC2):** `~/neoon-v1/resources/`
 - **Authentication:** IAM Roles via instance metadata (`fromInstanceMetadata()`)
@@ -35,6 +39,7 @@ Provide project context and coding guidelines for a hybrid local/S3 file managem
    - ETag validation for skip-unchanged sync logic
 
 **Code Patterns to Enforce:**
+
 - Use `createReadStream()` / `createWriteStream()` exclusively
 - Implement circuit breaker pattern for S3 operations
 - Health checks verifying both local disk and S3 connectivity

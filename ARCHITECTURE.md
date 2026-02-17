@@ -75,6 +75,7 @@ neoon-server-s3-ec2/
 ### Proteções
 
 1. **Path Traversal Prevention** ✅
+
    ```typescript
    // StorageService valida todos os caminhos
    const absolutePath = path.resolve(this.basePath, sanitized);
@@ -84,13 +85,15 @@ neoon-server-s3-ec2/
    ```
 
 2. **File Extension Whitelist** ✅
+
    ```env
    ALLOWED_FILE_EXTENSIONS=.lua,.json,.png,.jpg,.jpeg,.ogg,.mp3,.wav,.ttf,.otf
    ```
 
 3. **Size Limits** ✅
+
    ```typescript
-   MAX_FILE_SIZE=524288000  // 500MB
+   MAX_FILE_SIZE = 524288000; // 500MB
    ```
 
 4. **IAM Role Authentication** ✅
@@ -98,21 +101,21 @@ neoon-server-s3-ec2/
    credentials: fromInstanceMetadata({
      timeout: 1000,
      maxRetries: 3,
-   })
+   });
    ```
 
 ---
 
 ## 🚀 API Endpoints Implementados
 
-| Método | Endpoint | Descrição | Fonte |
-|--------|----------|-----------|-------|
-| GET | `/files/health` | Health check | Local + S3 |
-| GET | `/files/list?path=...` | Lista arquivos/diretórios | **Local Only** |
-| GET | `/files/metadata/*` | Metadados de arquivo | Local |
-| GET | `/files/download/*` | Download com streaming | Local |
-| POST | `/files/upload` | Upload multipart | Local → S3 |
-| DELETE | `/files/*` | Remoção atômica | Local → S3 |
+| Método | Endpoint               | Descrição                 | Fonte          |
+| ------ | ---------------------- | ------------------------- | -------------- |
+| GET    | `/files/health`        | Health check              | Local + S3     |
+| GET    | `/files/list?path=...` | Lista arquivos/diretórios | **Local Only** |
+| GET    | `/files/metadata/*`    | Metadados de arquivo      | Local          |
+| GET    | `/files/download/*`    | Download com streaming    | Local          |
+| POST   | `/files/upload`        | Upload multipart          | Local → S3     |
+| DELETE | `/files/*`             | Remoção atômica           | Local → S3     |
 
 ---
 
@@ -135,6 +138,7 @@ curl -X POST http://localhost:3000/files/upload \
 ```
 
 **Comportamento**:
+
 1. Salva em `/home/admin/neoon-v1/resources/qb-core/server/myscript.lua`
 2. Sincroniza com `s3://driver-files-neoon-qbcore-v1/qb-core/server/myscript.lua`
 
@@ -153,6 +157,7 @@ curl -X DELETE http://localhost:3000/files/qb-core/server/oldscript.lua
 ```
 
 **Comportamento**:
+
 1. Remove de `/home/admin/neoon-v1/resources/qb-core/server/oldscript.lua`
 2. Remove de `s3://driver-files-neoon-qbcore-v1/qb-core/server/oldscript.lua`
 
@@ -337,14 +342,14 @@ Veja [PERMISSIONS.md](./PERMISSIONS.md) para detalhes completos.
 
 ## 📚 Arquivos de Documentação
 
-| Arquivo | Descrição |
-|---------|-----------|
-| `README.md` | Overview completo do projeto |
-| `PERMISSIONS.md` | Guia detalhado de permissões Linux + IAM |
-| `api.http` | Exemplos práticos de todas as rotas |
-| `ARCHITECTURE.md` | Este arquivo - resumo técnico |
-| `.env.example` | Template de configuração |
-| `setup-permissions.sh` | Script de automação |
+| Arquivo                | Descrição                                |
+| ---------------------- | ---------------------------------------- |
+| `README.md`            | Overview completo do projeto             |
+| `PERMISSIONS.md`       | Guia detalhado de permissões Linux + IAM |
+| `api.http`             | Exemplos práticos de todas as rotas      |
+| `ARCHITECTURE.md`      | Este arquivo - resumo técnico            |
+| `.env.example`         | Template de configuração                 |
+| `setup-permissions.sh` | Script de automação                      |
 
 ---
 
@@ -367,13 +372,13 @@ Após deploy, verificar:
 
 ## 🔧 Troubleshooting Rápido
 
-| Problema | Solução |
-|----------|---------|
+| Problema                    | Solução                                                    |
+| --------------------------- | ---------------------------------------------------------- |
 | `EACCES: permission denied` | `sudo chown -R $USER:$USER /home/admin/neoon-v1/resources` |
-| `S3 Access Denied` | Verificar IAM Role: `aws sts get-caller-identity` |
-| `Cannot find module` | `rm -rf node_modules && npm install` |
-| `Port 3000 already in use` | `sudo lsof -ti:3000 \| xargs kill -9` |
-| Circuit breaker aberto | Aguardar 60s ou reiniciar aplicação |
+| `S3 Access Denied`          | Verificar IAM Role: `aws sts get-caller-identity`          |
+| `Cannot find module`        | `rm -rf node_modules && npm install`                       |
+| `Port 3000 already in use`  | `sudo lsof -ti:3000 \| xargs kill -9`                      |
+| Circuit breaker aberto      | Aguardar 60s ou reiniciar aplicação                        |
 
 ---
 
@@ -387,7 +392,7 @@ Sistema completo de gerenciamento de arquivos modular para QBCore implementado c
 ✅ **Resiliência** (circuit breaker, rollback)  
 ✅ **Documentação completa**  
 ✅ **Scripts de automação**  
-✅ **API testável** (api.http)  
+✅ **API testável** (api.http)
 
 **Pronto para produção! 🚀**
 
