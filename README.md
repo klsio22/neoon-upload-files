@@ -1,180 +1,195 @@
-# NeoOn QBCore - File Management System
+# S3 Get, Put and Delete 
 
-<div align="center">
+Examples of how to upload, download and delete files from S3 bucket using [multer](https://www.npmjs.com/package/multer) and the [AWS SDK for JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/index.html) Node.js. 
 
-![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![AWS S3](https://img.shields.io/badge/AWS_S3-569A31?style=for-the-badge&logo=amazons3&logoColor=white)
-![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=for-the-badge&logo=amazonec2&logoColor=white)
-![Debian](https://img.shields.io/badge/Debian-A81D33?style=for-the-badge&logo=debian&logoColor=white)
+> Note:
+> I used [Prisma](https://www.prisma.io/) with MySQL for the database and [tailwind](https://tailwindcss.com/) for the styling. These are irrelevant details for this example. Any database or styling would work. The important part is how the Node.js backend communicates with S3.
 
-**Sistema de gerenciamento de arquivos híbrido (Local + S3) para servidor FiveM QBCore**
+This repo contains 3 different examples:
 
-[Documentação](#-visão-geral) • [Instalação](#-instalação) • [API](#-api-endpoints) • [Arquitetura](#-arquitetura)
+* [Express & EJS](https://github.com/meech-ward/s3-get-put-and-delete/tree/master/express-ejs)
+* [Express & React](https://github.com/meech-ward/s3-get-put-and-delete/tree/master/express-react)
+* [Next.js](https://github.com/meech-ward/s3-get-put-and-delete/tree/master/next)
 
-</div>
+Check out those directories for specific examples. Here's the gist of what's going on though:
 
----
+1. Images get POSTed to the server where they can be modified or validated or whatever, then uploaded from the server to an S3 bucket. 
+2. To get the image from S3, the server generates a signed url so the client can GET the image from S3 directly and securely.
+3. To delete the image from S3, the server sends a delete request to S3.
 
-## 📋 Visão Geral
+## Posting an image to the server
 
-Sistema modular de gerenciamento de arquivos construído com NestJS para servidores FiveM QBCore, executando em instância EC2 Debian com sincronização automática para AWS S3.
+To post an image to the server, the client sends a `multipart/form-data` request to the server with the image data and any other data that the client wants to send.
 
-### 🎯 Características Principais
+**HTML:**
+```html
+<form action="/posts" method="POST" enctype="multipart/form-data">
+   <input type="file" name="image" accept="image/*"/>
+   <input type="text" name="caption" placeholder="Caption"/>
+   <button type="submit">Submit</button>
+</form>
+```
 
-- **🚀 Performance Máxima**: Leitura direta do filesystem local (zero latência S3)
-- **☁️ Backup Automático**: Sincronização em tempo real com AWS S3
-- **💾 Memory-Efficient**: Streaming para arquivos grandes (500MB+)
-- **🔒 Segurança**: Proteção contra path traversal e validação de extensões
-- **🔄 Atomicidade**: Operações local-first garantem consistência
-- **🛡️ Resiliência**: Circuit breaker pattern para tolerância a falhas S3
+**React/Next:**
+```jsx
+export default function NewPost() {  
+  const [file, setFile] = useState()
+  const [caption, setCaption] = useState("")
 
----
+  const submit = async event => {
+    event.preventDefault()
 
-## 🏗️ Arquitetura
+    const formData = new FormData();
+    formData.append("image", file)
+    formData.append("caption", caption)
+    await axios.post("/api/posts", formData, { headers: {'Content-Type': 'multipart/form-data'}})
+  }
 
-\`\`\`
-┌─────────────────────────────────────────────────────────┐
-│ NestJS Application │
-│ │
-│ ┌─────────────┐ ┌──────────────┐ ┌───────────────┐ │
-│ │ FilesModule │ │ S3Module │ │ ConfigModule │ │
-│ └──────┬──────┘ └──────┬───────┘ └───────────────┘ │
-│ │ │ │
-│ ┌──────▼──────┐ ┌──────▼───────┐ │
-│ │FilesService │ │ S3Service │ ← IAM Role │
-│ └──────┬──────┘ └──────┬───────┘ │
-│ │ │ │
-│ ┌──────▼───────────────┬▼───────┐ │
-│ │ StorageService │ │
-│ │ (Filesystem Abstraction) │ │
-│ └───────────────────────────────┘ │
-└─────────────────────────────────────────────────────────┘
-│ │
-▼ ▼
-┌─────────────────┐ ┌──────────────────┐
-│ Local Storage │ │ AWS S3 Bucket │
-│ (EC2 Disk) │ │ driver-files- │
-│ ~/neoon-v1/ │ │ neoon-qbcore-v1 │
-│ resources/ │ │ │
-└─────────────────┘ └──────────────────┘
-(Fonte Verdade) (Backup/Sync)
-\`\`\`
+  return (
+     <form onSubmit={submit}>
+       <input onChange={e => setFile(e.target.files[0])} type="file" accept="image/*"></input>
+       <input value={caption} onChange={e => setCaption(e.target.value)} type="text" placeholder='Caption'></input>
+       <button type="submit">Submit</button>
+     </form>
+  )
+}
+```
 
----
+## Processing the image 
 
-## 📦 Instalação
+The server then accepts the image data using [multer](https://www.npmjs.com/package/multer) and keeps the image in memory so it can be easily modified and sent to S3. The app's in this example modify the image by resizing it using [sharp](https://www.npmjs.com/package/sharp). At all times the image is stored in memory as a buffer.
 
-### Pré-requisitos
+```js
+import multer from 'multer'
+import sharp from 'sharp'
 
-- **Node.js**: v18+ ou v20+
-- **npm**: v9+
-- **Sistema Operacional**: Debian/Ubuntu (EC2)
-- **AWS**: Instância EC2 com IAM Role configurada
+const storage = multer.memoryStorage()
+const upload = multer({ storage: storage })
 
-### 1. Clone o Repositório
+app.post('/posts', upload.single('image'), async (req, res) => {
+  const file = req.file 
+  const caption = req.body.caption
 
-\`\`\`bash
-git clone https://github.com/seu-usuario/neoon-server-s3-ec2.git
-cd neoon-server-s3-ec2
-\`\`\`
+  const fileBuffer = await sharp(file.buffer)
+    .resize({ height: 1920, width: 1080, fit: "contain" })
+    .toBuffer()
 
-### 2. Instale as Dependências
+  // ...
+})
+```
 
-\`\`\`bash
-npm install
-\`\`\`
+## PUTing the image to S3
 
-### 3. Configure Variáveis de Ambiente
+Next we need to send the image to S3. First S3 needs to be configured with the correct credentials.
 
-\`\`\`bash
-cp .env.example .env
-\`\`\`
+```js
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3"
 
-### 4. Configure Permissões Linux
+import dotenv from 'dotenv'
 
-\`\`\`bash
-sudo bash setup-permissions.sh
-\`\`\`
+dotenv.config()
 
-### 5. Execute a Aplicação
+const bucketName = process.env.AWS_BUCKET_NAME
+const region = process.env.AWS_BUCKET_REGION
+const accessKeyId = process.env.AWS_ACCESS_KEY
+const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY
 
-**Desenvolvimento:**
-\`\`\`bash
-npm run start:dev
-\`\`\`
+const s3Client = new S3Client({
+  region,
+  credentials: {
+    accessKeyId,
+    secretAccessKey
+  }
+})
+```
 
-**Produção:**
-\`\`\`bash
-npm run build
-npm run start:prod
-\`\`\`
+Then the image buffer data can be sent to S3 using the `PutObjectCommand`. Since the images in S3 all need to have unique names, we can use the crypto library to generate a unique unguessable name.
 
----
+```js
+import crypto from 'crypto'
 
-## 🌐 API Endpoints
+const generateFileName = (bytes = 32) => crypto.randomBytes(bytes).toString('hex')
 
-### 🔍 Health Check
+app.post('/posts', upload.single('image'), async (req, res) => {
+  const file = req.file 
+  const caption = req.body.caption
 
-\`\`\`http
-GET /files/health
-\`\`\`
+  const fileBuffer = await sharp(file.buffer)
+    .resize({ height: 1920, width: 1080, fit: "contain" })
+    .toBuffer()
 
-### 📁 Listar Arquivos
+  // Configure the upload details to send to S3
+  const fileName = generateFileName()
+  const uploadParams = {
+    Bucket: bucketName,
+    Body: fileBuffer,
+    Key: fileName,
+    ContentType: file.mimetype
+  }
 
-\`\`\`http
-GET /files/list?path=qb-core
-\`\`\`
+  // Send the upload to S3
+  await s3Client.send(new PutObjectCommand(uploadParams));
 
-### ⬆️ Upload de Arquivo
+  // Save the image name to the database. Any other req.body data can be saved here too but we don't need any other image data.
+  const post = await prisma.posts.create({
+    data: {
+      imageName,
+      caption,
+    }
+  })
 
-\`\`\`bash
-curl -X POST http://localhost:3000/files/upload \\
--F "file=@script.lua" \\
--F "path=qb-core/server/script.lua"
-\`\`\`
+  res.send(post)
+})
+```
 
-### ⬇️ Download de Arquivo
+## Generating signed URL
 
-\`\`\`http
-GET /files/download/qb-core/fxmanifest.lua
-\`\`\`
+Once the images are being successfully uploaded to S3, we need to generate a signed URL so the client can GET the image from S3. The database only stores the image name, so we generate a signed URL using the image name.
 
-### 🗑️ Deletar Arquivo
+```js
+import { GetObjectCommand } from "@aws-sdk/client-s3"
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 
-\`\`\`http
-DELETE /files/qb-core/server/oldscript.lua
-\`\`\`
+app.get("/", async (req, res) => {
+  const posts = await prisma.posts.findMany({ orderBy: [{ created: 'desc' }] }) // Get all posts from the database
 
-Veja [api.http](./api.http) para exemplos completos.
+  for (let post of posts) { // For each post, generate a signed URL and save it to the post object
+    post.imageUrl = await getSignedUrl(
+      s3Client,
+      GetObjectCommand({
+        Bucket: bucketName,
+        Key: imageName
+      }),
+      { expiresIn: 60 }// 60 seconds
+    )
+  }
 
----
+  res.send(posts)
+})
+```
 
-## 🧪 Testando a API
+https://aws.amazon.com/blogs/developer/generate-presigned-url-modular-aws-sdk-javascript/
 
-O projeto inclui um arquivo **api.http** com exemplos prontos. Use o REST Client do VS Code ou curl.
 
----
+Then any client can GET the image from S3 using the signed URL in the `src` of an `img` tag.
 
-## 🔐 Segurança
+## DELETEing the image from S3
 
-- ✅ Proteção contra path traversal
-- ✅ Validação de extensões de arquivo
-- ✅ Limite de upload (500MB)
-- ✅ IAM Roles (sem credenciais hardcoded)
-- ✅ Circuit breaker para resiliência S3
+If you want to delete the image from S3, you can use the `DeleteObjectCommand` passing in the image name, then delete the corresponding post from the database.
 
----
+```js
+app.delete("/api/posts/:id", async (req, res) => {
+  const id = +req.params.id
+  const post = await prisma.posts.findUnique({where: {id}}) 
 
-## 📚 Documentação
+  const deleteParams = {
+    Bucket: bucketName,
+    Key: post.imageName,
+  }
 
-- [Guia de Permissões Linux](./PERMISSIONS.md)
-- [Exemplos de API](./api.http)
+  return s3Client.send(new DeleteObjectCommand(deleteParams))
 
----
-
-<div align="center">
-
-**Feito com ❤️ para o NeoOn RP**
-
-</div>
+  await prisma.posts.delete({where: {id}})
+  res.send(post)
+})
+```
