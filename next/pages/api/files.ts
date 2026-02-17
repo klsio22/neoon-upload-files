@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next"
-import { listObjects, deleteObject, getObjectSignedUrl, isAwsConfigured, uploadFile } from "../../server/s3"
+import { listObjects, deleteObject, deleteFolder, getObjectSignedUrl, isAwsConfigured, uploadFile } from "../../server/s3"
 
 export default async function handler(
   req: NextApiRequest,
@@ -65,13 +65,20 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse) {
     return res.status(400).json({ error: "Missing or invalid key parameter" })
   }
 
-  const success = await deleteObject(key)
-
-  if (success) {
-    return res.status(200).json({ message: "File deleted successfully" })
+  try {
+    if (key.endsWith("/")) {
+      // Folder: recursively delete all objects under the prefix
+      const count = await deleteFolder(key)
+      return res.status(200).json({ message: `Folder deleted (${count} objects removed)` })
+    } else {
+      // Single file
+      await deleteObject(key)
+      return res.status(200).json({ message: "File deleted successfully" })
+    }
+  } catch (error: any) {
+    console.error("Delete error:", error)
+    return res.status(500).json({ error: error?.message || "Failed to delete" })
   }
-
-  return res.status(500).json({ error: "Failed to delete file" })
 }
 
 async function handlePost(req: NextApiRequest, res: NextApiResponse) {

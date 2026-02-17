@@ -2,6 +2,7 @@ import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   ListObjectsV2Command,
 } from "@aws-sdk/client-s3"
@@ -172,24 +173,63 @@ export async function listObjects(prefix: string = ""): Promise<S3Item[]> {
   })
 }
 
-export async function deleteObject(key: string): Promise<boolean> {
+export async function deleteObject(key: string): Promise<void> {
   if (!s3Client || !bucketName) {
     console.warn(
       "AWS credentials not configured. Cannot delete object. Mode: LOCAL_ONLY"
     )
-    return false
+    return
   }
 
-  try {
-    const deleteParams = {
+  await s3Client.send(
+    new DeleteObjectCommand({ Bucket: bucketName, Key: key })
+  )
+}
+
+/**
+ * Recursively delete all objects under a folder prefix (including the prefix itself).
+ * Works by listing all objects without a delimiter and batch-deleting up to 1000 at a time.
+ */
+export async function deleteFolder(prefix: string): Promise<number> {
+  if (!s3Client || !bucketName) {
+    console.warn(
+      "AWS credentials not configured. Cannot delete folder. Mode: LOCAL_ONLY"
+    )
+    return 0
+  }
+
+  let totalDeleted = 0
+  let continuationToken: string | undefined
+
+  do {
+    const listCommand = new ListObjectsV2Command({
       Bucket: bucketName,
-      Key: key,
+      Prefix: prefix,
+      ContinuationToken: continuationToken,
+    })
+
+    const listResponse = await s3Client.send(listCommand)
+    const objects = listResponse.Contents ?? []
+
+    if (objects.length === 0) break
+
+    const deleteCommand = new DeleteObjectsCommand({
+      Bucket: bucketName,
+      Delete: {
+        Objects: objects.map((obj) => ({ Key: obj.Key! })),
+        Quiet: true,
+      },
+    })
+
+    const deleteResponse = await s3Client.send(deleteCommand)
+    if (deleteResponse.Errors && deleteResponse.Errors.length > 0) {
+      const firstError = deleteResponse.Errors[0]
+      throw new Error(`Failed to delete "${firstError.Key}": ${firstError.Message}`)
     }
 
-    await s3Client.send(new DeleteObjectCommand(deleteParams))
-    return true
-  } catch (error) {
-    console.error("Error deleting object:", error)
-    return false
-  }
+    totalDeleted += objects.length
+    continuationToken = listResponse.IsTruncated ? listResponse.NextContinuationToken : undefined
+  } while (continuationToken)
+
+  return totalDeleted
 }

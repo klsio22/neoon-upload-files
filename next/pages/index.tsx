@@ -126,14 +126,15 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
   }
 
   const handleDelete = async (key: string, isFolder: boolean) => {
-    if (!confirm(`Delete this ${isFolder ? "folder" : "file"}?`)) return
+    if (!confirm(`Delete this ${isFolder ? "folder and all its contents" : "file"}?`)) return
 
     try {
-      await axios.delete("/api/files", { params: { key } })
-      setMessage("Deleted successfully")
+      const response = await axios.delete("/api/files", { params: { key } })
+      setMessage(response.data?.message || "Deleted successfully")
       await loadItems()
     } catch (err) {
-      setError("Failed to delete")
+      const axiosError = err as AxiosError<any>
+      setError(axiosError.response?.data?.error || "Failed to delete")
     }
   }
 
