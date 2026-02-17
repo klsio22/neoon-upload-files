@@ -1,26 +1,50 @@
+# Neoon Upload - S3 File Upload Application
+
+A minimal Next.js TypeScript application for uploading files to AWS S3. Features graceful handling of missing AWS credentials.
+
+## Features
+
+- ✨ **TypeScript** - Full type safety
+- 📤 **File Upload** - Simple drag-and-drop interface
+- ☁️ **AWS S3 Integration** - Automatic upload to S3
+- 🚫 **No Errors on Missing Credentials** - LOCAL_ONLY mode fallback
+- 📦 **Image Processing** - Automatic resizing with Sharp
+- 🎨 **Tailwind CSS** - Modern UI
+
 ## Setup
 
-### .env
+### Installation
 
-Create a new file called `.env` and add the following lines:
-
-```env
-DATABASE_URL=''
-
-AWS_BUCKET_NAME=''
-AWS_BUCKET_REGION=''
-AWS_ACCESS_KEY=''
-AWS_SECRET_ACCESS_KEY=''
+```bash
+npm install
 ```
 
-Add in your values here. The [database url](https://www.prisma.io/docs/concepts/database-connectors/mysql#base-url-and-path) has to be for a MySQL database, unless you want to change the prisma setup, then go nuts and use whatever you want. 
+### Configuration (Optional)
 
+Create `.env.local` (copy from `.env.example`):
+
+```env
+AWS_BUCKET_NAME=your-bucket-name
+AWS_BUCKET_REGION=us-east-1
+AWS_ACCESS_KEY=your-access-key
+AWS_SECRET_ACCESS_KEY=your-secret-access-key
+```
+
+**Note:** AWS credentials are optional. App works without them in LOCAL_ONLY mode.
 
 ## Run the app
 
-```sh
-yarn
-yarn dev
+```bash
+npm run dev
 ```
 
-Visit the app at [localhost 3000](http://localhost:3000)
+Visit at [localhost 3000](http://localhost:3000)
+
+## API
+
+- `POST /api/upload` - Upload file to S3
+- `GET /api/upload` - Health check
+
+## Technologies
+
+- Next.js 16+ | TypeScript 5+ | Tailwind CSS | AWS SDK v3 | Sharp
