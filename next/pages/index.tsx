@@ -18,6 +18,24 @@ interface UploadResponse {
   originalName?: string
 }
 
+const FILE_ICONS: Record<string, string> = {
+  // Images
+  jpg: "🖼️", jpeg: "🖼️", png: "🖼️", gif: "🖼️", webp: "🖼️", svg: "🖼️",
+  // Documents
+  pdf: "📕", doc: "📝", docx: "📝", txt: "📄", md: "📄",
+  // Code
+  lua: "📜", js: "📜", ts: "📜", json: "📋", sql: "🗄️", xml: "📋",
+  // Archives
+  zip: "📦", rar: "📦", tar: "📦", gz: "📦",
+  // Media
+  mp4: "🎬", mp3: "🎵", wav: "🎵",
+}
+
+function getFileIcon(name: string): string {
+  const ext = name.split(".").pop()?.toLowerCase() ?? ""
+  return FILE_ICONS[ext] ?? "📄"
+}
+
 interface S3ExplorerProps {
   defaultPrefix: string
 }
@@ -32,6 +50,7 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
   const [showCreateFolder, setShowCreateFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
   const [rootPrefix] = useState(defaultPrefix)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
 
   // Load items when prefix changes
   useEffect(() => {
@@ -47,38 +66,60 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
       })
       setItems(response.data.items)
     } catch (err) {
-      console.error("Error loading items:", err)
-      setError("Failed to load items")
+      const axiosError = err as AxiosError<any>
+      const data = axiosError.response?.data
+      if (data?.error === "permission_denied") {
+        setError(data.message)
+      } else {
+        console.error("Error loading items:", err)
+        setError("Falha ao listar os arquivos do bucket.")
+      }
     } finally {
       setLoading(false)
     }
   }
 
   const handleFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const files = event.target.files
+    if (!files || files.length === 0) return
 
     try {
       setUploading(true)
       setError(null)
+      setUploadProgress(0)
 
-      const formData = new FormData()
-      formData.append("file", file)
+      // Upload files sequentially
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        const formData = new FormData()
+        formData.append("file", file)
 
-      const response = await axios.post<UploadResponse>("/api/upload", formData, {
-        params: { prefix: currentPrefix },
-        headers: { "Content-Type": "multipart/form-data" },
-      })
+        await axios.post<UploadResponse>("/api/upload", formData, {
+          params: { prefix: currentPrefix },
+          headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: (progressEvent) => {
+            const total = progressEvent.total ?? progressEvent.loaded
+            const fileProgress = Math.round((progressEvent.loaded / total) * 100)
+            // Scale progress across all files
+            const overallProgress = Math.round(
+              ((i / files.length) * 100) + (fileProgress / files.length)
+            )
+            setUploadProgress(overallProgress)
+          },
+        })
 
-      if (response.data.success) {
-        setMessage(`✅ ${file.name} uploaded successfully`)
-        await loadItems()
-        // Reset input
-        event.target.value = ""
+        setMessage(`✅ ${file.name} enviado!`)
       }
+
+      setUploadProgress(100)
+      await loadItems()
+      event.target.value = ""
+
+      setTimeout(() => setUploadProgress(null), 1500)
     } catch (err) {
       const axiosError = err as AxiosError<any>
       setError(axiosError.response?.data?.details || "Upload failed")
+      setUploadProgress(null)
     } finally {
       setUploading(false)
     }
@@ -184,12 +225,13 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
               >
                 📁 New Folder
               </button>
-              <label className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition cursor-pointer">
-                📤 Upload
+              <label className={`bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition cursor-pointer ${uploading ? "opacity-60 cursor-not-allowed" : ""}`}>
+                📤 {uploading ? "Enviando..." : "Upload"}
                 <input
                   type="file"
                   onChange={handleFileUpload}
                   disabled={uploading}
+                  multiple
                   className="hidden"
                 />
               </label>
@@ -230,6 +272,22 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
             </div>
           )}
 
+          {/* Upload Progress Bar */}
+          {uploadProgress !== null && (
+            <div className="mb-4">
+              <div className="flex justify-between text-xs text-gray-600 mb-1">
+                <span>Enviando arquivo...</span>
+                <span>{uploadProgress}%</span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-sm">
             {getBreadcrumbs().map((crumb, i) => (
@@ -252,13 +310,15 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
         {/* Messages */}
         {error && (
           <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-            {error}
-            <button
-              onClick={() => setError(null)}
-              className="float-right text-xl"
-            >
-              ✕
-            </button>
+            <div className="flex justify-between items-start">
+              <pre className="text-sm whitespace-pre-wrap font-mono break-all flex-1">{error}</pre>
+              <button
+                onClick={() => setError(null)}
+                className="ml-4 text-xl leading-none flex-shrink-0"
+              >
+                ✕
+              </button>
+            </div>
           </div>
         )}
         {message && (
@@ -301,7 +361,7 @@ export default function S3Explorer({ defaultPrefix }: S3ExplorerProps) {
                     }}
                   >
                     <div className="text-2xl">
-                      {item.type === "folder" ? "📁" : "📄"}
+                      {item.type === "folder" ? "📁" : getFileIcon(item.name)}
                     </div>
                     <span className="font-medium text-gray-900 truncate group-hover:text-blue-600">
                       {item.name}

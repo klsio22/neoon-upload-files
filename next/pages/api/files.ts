@@ -31,16 +31,31 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse) {
 
   // If key is provided, generate signed URL for download
   if (key) {
-    const signedUrl = await getObjectSignedUrl(key as string)
-    if (signedUrl) {
-      return res.status(200).json({ url: signedUrl })
+    try {
+      const signedUrl = await getObjectSignedUrl(key as string)
+      if (signedUrl) {
+        return res.status(200).json({ url: signedUrl })
+      }
+      return res.status(500).json({ error: "Could not generate download URL" })
+    } catch (error: any) {
+      if (error?.name === "S3PermissionError") {
+        return res.status(403).json({ error: "permission_denied", message: error.message })
+      }
+      return res.status(500).json({ error: "Could not generate download URL" })
     }
-    return res.status(500).json({ error: "Could not generate download URL" })
   }
 
   // Otherwise, list objects at prefix
-  const items = await listObjects(prefix as string)
-  return res.status(200).json({ items })
+  try {
+    const items = await listObjects(prefix as string)
+    return res.status(200).json({ items })
+  } catch (error: any) {
+    if (error?.name === "S3PermissionError") {
+      return res.status(403).json({ error: "permission_denied", message: error.message })
+    }
+    console.error("List error:", error)
+    return res.status(500).json({ error: "Failed to list bucket contents" })
+  }
 }
 
 async function handleDelete(req: NextApiRequest, res: NextApiResponse) {

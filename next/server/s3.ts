@@ -87,6 +87,18 @@ export async function getObjectSignedUrl(key: string): Promise<string | null> {
   return url
 }
 
+export class S3PermissionError extends Error {
+  constructor(action: string) {
+    super(
+      `AWS permission denied: s3:${action} on bucket "${bucketName}".\n` +
+      `Add this permission to IAM user/role in AWS Console:\n` +
+      `  Action: s3:ListBucket, s3:GetObject, s3:PutObject, s3:DeleteObject\n` +
+      `  Resource: arn:aws:s3:::${bucketName} and arn:aws:s3:::${bucketName}/*`
+    )
+    this.name = "S3PermissionError"
+  }
+}
+
 export async function listObjects(prefix: string = ""): Promise<S3Item[]> {
   if (!s3Client || !bucketName) {
     console.warn(
@@ -95,61 +107,69 @@ export async function listObjects(prefix: string = ""): Promise<S3Item[]> {
     return []
   }
 
+  const command = new ListObjectsV2Command({
+    Bucket: bucketName,
+    Prefix: prefix,
+    Delimiter: "/",
+  })
+
+  let response
   try {
-    const command = new ListObjectsV2Command({
-      Bucket: bucketName,
-      Prefix: prefix,
-      Delimiter: "/",
-    })
-
-    const response = await s3Client.send(command)
-    const items: S3Item[] = []
-
-    // Add folders (common prefixes)
-    if (response.CommonPrefixes) {
-      for (const commonPrefix of response.CommonPrefixes) {
-        if (commonPrefix.Prefix) {
-          const folderName = commonPrefix.Prefix.slice(
-            prefix.length
-          ).replace(/\/$/, "")
-          if (folderName) {
-            items.push({
-              name: folderName,
-              key: commonPrefix.Prefix,
-              type: "folder",
-            })
-          }
-        }
-      }
+    response = await s3Client.send(command)
+  } catch (error: any) {
+    if (error?.Code === "AccessDenied" || error?.name === "AccessDenied") {
+      throw new S3PermissionError("ListBucket")
     }
+    console.error("Error listing objects:", error)
+    throw error
+  }
 
-    // Add files
-    if (response.Contents) {
-      for (const object of response.Contents) {
-        if (object.Key && object.Key !== prefix) {
-          const fileName = object.Key.slice(prefix.length)
+  const items: S3Item[] = []
+
+  // Add folders (common prefixes)
+  if (response.CommonPrefixes) {
+    for (const commonPrefix of response.CommonPrefixes) {
+      if (commonPrefix.Prefix) {
+        const folderName = commonPrefix.Prefix.slice(
+          prefix.length
+        ).replace(/\/$/, "")
+        if (folderName) {
           items.push({
-            name: fileName,
-            key: object.Key,
-            type: "file",
-            size: object.Size,
-            lastModified: object.LastModified,
+            name: folderName,
+            key: commonPrefix.Prefix,
+            type: "folder",
           })
         }
       }
     }
-
-    return items.sort((a, b) => {
-      // Folders first, then files
-      if (a.type !== b.type) {
-        return a.type === "folder" ? -1 : 1
-      }
-      return a.name.localeCompare(b.name)
-    })
-  } catch (error) {
-    console.error("Error listing objects:", error)
-    return []
   }
+
+  // Add files (skip .placeholder files used for folder creation)
+  if (response.Contents) {
+    for (const object of response.Contents) {
+      if (
+        object.Key &&
+        object.Key !== prefix &&
+        !object.Key.endsWith("/.placeholder")
+      ) {
+        const fileName = object.Key.slice(prefix.length)
+        items.push({
+          name: fileName,
+          key: object.Key,
+          type: "file",
+          size: object.Size,
+          lastModified: object.LastModified,
+        })
+      }
+    }
+  }
+
+  return items.sort((a, b) => {
+    if (a.type !== b.type) {
+      return a.type === "folder" ? -1 : 1
+    }
+    return a.name.localeCompare(b.name)
+  })
 }
 
 export async function deleteObject(key: string): Promise<boolean> {

@@ -2,18 +2,27 @@ import { NextApiRequest, NextApiResponse } from "next"
 import { createRouter } from "next-connect"
 import multer, { Multer } from "multer"
 import sharp from "sharp"
-import crypto from "crypto"
 import { uploadFile, isAwsConfigured } from "../../server/s3"
 
 interface MulterRequest extends NextApiRequest {
   file?: Express.Multer.File
 }
 
-const storage = multer.memoryStorage()
-const upload: Multer = multer({ storage })
+const IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "image/svg+xml",
+  "image/tiff",
+  "image/bmp",
+]
 
-const generateFileName = (bytes: number = 32): string =>
-  crypto.randomBytes(bytes).toString("hex")
+const storage = multer.memoryStorage()
+const upload: Multer = multer({
+  storage,
+  limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB max
+})
 
 const router = createRouter<MulterRequest, NextApiResponse>()
 
@@ -26,27 +35,31 @@ router.post(
       }
 
       const { prefix = "" } = req.query
-      const fileName = generateFileName()
-      const fileKey = prefix ? `${prefix}${fileName}` : fileName
+      // Preserve the original filename
+      const originalName = req.file.originalname
+      const fileKey = prefix ? `${prefix}${originalName}` : originalName
 
-      // Resize and process image with sharp
-      const fileBuffer = await sharp(req.file.buffer)
-        .resize({ height: 1920, width: 1080, fit: "contain" })
-        .toBuffer()
+      let fileBuffer: Buffer
 
-      // Upload to S3 (if configured) or just store metadata
+      // Only process images with sharp, pass other files through directly
+      if (IMAGE_MIME_TYPES.includes(req.file.mimetype)) {
+        fileBuffer = await sharp(req.file.buffer)
+          .resize({ height: 1920, width: 1080, fit: "inside", withoutEnlargement: true })
+          .toBuffer()
+      } else {
+        fileBuffer = req.file.buffer
+      }
+
       await uploadFile(fileBuffer, fileKey, req.file.mimetype)
 
-      const response = {
+      return res.status(201).json({
         success: true,
-        fileName,
-        originalName: req.file.originalname,
+        fileName: originalName,
+        originalName,
         mimetype: req.file.mimetype,
         size: fileBuffer.length,
         awsConfigured: isAwsConfigured(),
-      }
-
-      return res.status(201).json(response)
+      })
     } catch (error) {
       console.error("Upload error:", error)
       return res.status(500).json({
