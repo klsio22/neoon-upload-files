@@ -25,7 +25,9 @@ router.post(
         return res.status(400).json({ error: "No file provided" })
       }
 
+      const { prefix = "" } = req.query
       const fileName = generateFileName()
+      const fileKey = prefix ? `${prefix}${fileName}` : fileName
 
       // Resize and process image with sharp
       const fileBuffer = await sharp(req.file.buffer)
@@ -33,7 +35,7 @@ router.post(
         .toBuffer()
 
       // Upload to S3 (if configured) or just store metadata
-      await uploadFile(fileBuffer, fileName, req.file.mimetype)
+      await uploadFile(fileBuffer, fileKey, req.file.mimetype)
 
       const response = {
         success: true,

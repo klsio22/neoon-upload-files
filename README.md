@@ -1,4 +1,284 @@
-# S3 Get, Put and Delete 
+# Neoon S3 File Manager
+
+A complete **Google Drive-like** S3 file management system with Next.js, TypeScript, and AWS SDK v3.
+
+## 📋 Overview
+
+This project provides a modern web interface for managing files and folders in AWS S3 buckets. It's built with:
+
+- **Next.js 16** - React framework with API routes
+- **TypeScript** - Full type safety
+- **Tailwind CSS** - Beautiful, responsive UI
+- **AWS SDK v3** - S3 operations with signed URLs
+- **Sharp** - Image processing and resizing
+- **Multer** - File upload handling
+
+## 🗂️ Project Structure
+
+```
+.
+├── next/                       # Next.js application
+│   ├── pages/
+│   │   ├── _app.tsx           # App wrapper
+│   │   ├── index.tsx          # S3 File Explorer (main page)
+│   │   └── api/
+│   │       ├── upload.ts      # File upload endpoint
+│   │       └── files.ts       # File management (list, delete, create)
+│   ├── server/
+│   │   └── s3.ts              # S3 client and utilities
+│   ├── styles/
+│   │   └── globals.css        # Global styles
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── next.config.ts
+│   └── README.md              # Detailed docs
+├── CloudFrontSignedURL.md
+├── InvalidateCloudfront.md
+└── README.md                  # This file
+```
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Node.js 18+
+- npm or yarn
+- AWS S3 bucket (optional - app works in LOCAL_ONLY mode without it)
+
+### Installation
+
+```bash
+cd next
+npm install
+```
+
+### Configuration
+
+**Optional** - Create `.env.local` with AWS credentials:
+
+```bash
+cp .env.example .env.local
+# Edit .env.local with your AWS details
+```
+
+### Run Development Server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Build for Production
+
+```bash
+npm run build
+npm start
+```
+
+## ✨ Features
+
+### Core Functionality
+- 📁 **Browse S3 Folders** - Navigate through folder structure
+- 📤 **Upload Files** - Upload files to current folder
+- 📥 **Download Files** - Download with secure signed URLs (24-hour expiry)
+- ➕ **Create Folders** - Organize files by creating folders
+- 🗑️ **Delete Files** - Remove files and folders
+- 🔍 **File Info** - View file sizes and timestamps
+
+### Smart Features
+- ✅ **Breadcrumb Navigation** - Always know where you are
+- 📊 **File Sorting** - Folders first, then files alphabetically
+- 🎨 **Icons** - Visual indicators for files and folders
+- 📝 **File Size Display** - Human-readable file sizes (B, KB, MB)
+- ⚠️ **Confirmation Dialogs** - Prevent accidental deletions
+- 📱 **Responsive Design** - Works on desktop and mobile
+
+### Error Handling
+- 🚫 **AWS Optional** - Works without AWS credentials
+- 💬 **User Feedback** - Clear success/error messages
+- 🔄 **Auto-refresh** - Lists update after operations
+
+## 🔌 API Endpoints
+
+All endpoints are server-side only (not exposed to public S3):
+
+### List Files & Folders
+```
+GET /api/files?prefix=folder/path/
+```
+
+Response:
+```json
+{
+  "items": [
+    { "name": "subfolder", "key": "folder/subfolder/", "type": "folder" },
+    { "name": "file.jpg", "key": "folder/file.jpg", "type": "file", "size": 2048 }
+  ]
+}
+```
+
+### Upload File
+```
+POST /api/upload?prefix=folder/path/
+Content-Type: multipart/form-data
+Body: { file: <File> }
+```
+
+Response:
+```json
+{ "success": true, "fileName": "abc123...", "originalName": "photo.jpg" }
+```
+
+### Create Folder
+```
+POST /api/files
+Content-Type: application/json
+{
+  "action": "createFolder",
+  "prefix": "parent-folder/",
+  "folderName": "new-folder"
+}
+```
+
+### Delete File
+```
+DELETE /api/files?key=path/to/file.jpg
+```
+
+### Get Download URL
+```
+GET /api/files?key=path/to/file.jpg
+```
+
+Response:
+```json
+{ "url": "https://s3.amazonaws.com/bucket/file?signature=..." }
+```
+
+## ⚙️ Environment Variables
+
+All optional - app works in LOCAL_ONLY mode without them:
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `AWS_BUCKET_NAME` | S3 bucket name | `my-bucket` |
+| `AWS_BUCKET_REGION` | AWS region | `us-east-1` |
+| `AWS_ACCESS_KEY` | IAM access key | `AKIA...` |
+| `AWS_SECRET_ACCESS_KEY` | IAM secret key | `wJa...` |
+
+## 🛠️ Technical Details
+
+### TypeScript
+- Strict mode enabled
+- Full type coverage for API responses and S3 operations
+- Interfaces for `S3Item` (file/folder) structures
+
+### S3 Operations
+- **ListObjectsV2** - List with delimiter for folder structure
+- **PutObject** - Upload with Content-Type preservation
+- **DeleteObject** - Remove files/folders
+- **GetObject** - Generate signed URLs (24-hour expiry)
+
+### Image Processing
+- Sharp resizes uploads to max 1920x1080
+- Preserves aspect ratio with "contain" fit
+- Transparent background for images
+
+### Error Handling
+- Graceful degradation when AWS is not configured
+- User-friendly error messages
+- Confirmation dialogs for destructive operations
+- Network error handling with retry capability
+
+## 📝 Development
+
+### Code Structure
+- **Pages**: React components (`.tsx`)
+- **API Routes**: Next.js API handlers (`.ts`)
+- **Server**: Backend utilities (`.ts`)
+- **Styles**: Tailwind CSS (no component libraries needed)
+
+### Type Safety
+- All API requests/responses typed
+- React hooks with proper typing
+- Error objects typed for axios responses
+
+### Responsive Design
+- Mobile-first Tailwind classes
+- Grid layout adapts from 1 to 4 columns
+- Touch-friendly button sizes
+
+## 🔐 Security
+
+- ✅ AWS credentials stored server-side only
+- ✅ Signed URLs expire after 24 hours
+- ✅ No direct S3 bucket access from client
+- ✅ File operations validated on server
+- ✅ Environment variables in `.env.local` (gitignored)
+
+## 📚 Useful References
+
+- [Neoon Next.js Documentation](./next/README.md) - Application docs
+- [AWS SDK v3 JavaScript](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/)
+- [S3 Signed URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html)
+- [Next.js API Routes](https://nextjs.org/docs/api-routes/introduction)
+
+## 🚀 Deployment
+
+### Vercel
+```bash
+npm install -g vercel
+vercel
+```
+
+Add environment variables in Vercel dashboard.
+
+### Docker
+```bash
+docker build -t neoon-s3-manager .
+docker run -p 3000:3000 -e AWS_BUCKET_NAME=... neoon-s3-manager
+```
+
+### EC2 / Self-hosted
+```bash
+npm run build
+npm start
+```
+
+## 🐛 Troubleshooting
+
+### "AWS credentials not configured"
+This is **not an error** - the app works in LOCAL_ONLY mode. Set environment variables to enable S3.
+
+### Files not uploading
+- Check AWS credentials in `.env.local`
+- Verify S3 bucket exists and is accessible
+- Check browser console for error details
+
+### Signed URLs not working
+- URLs are signed for 24 hours
+- Ensure AWS region is correct
+- Check IAM permissions include `s3:GetObject`
+
+## 📦 Dependencies
+
+See [next/package.json](./next/package.json) for complete list:
+
+**Main:**
+- `next` - React framework
+- `@aws-sdk/client-s3` - S3 operations
+- `axios` - HTTP client
+- `multer` - File upload handling
+- `sharp` - Image processing
+
+**Dev:**
+- `typescript` - Type safety
+- `tailwindcss` - Styling
+- ESLint & Prettier configs
+
+## 📄 License
+
+MIT
 
 Examples of how to upload, download and delete files from S3 bucket using [multer](https://www.npmjs.com/package/multer) and the [AWS SDK for JavaScript v3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/index.html) Node.js. 
 
