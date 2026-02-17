@@ -4,6 +4,7 @@
 ### Bucket: driver-files-neoon-qbcore-v1
 ### =====================================================
 
+# API para gerenciamento de arquivos do servidor QBCore, com operações de listagem, download, upload e exclusão.
 @baseUrl = http://localhost:3000
 @resourcePath = qb-core
 
