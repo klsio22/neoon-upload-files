@@ -1,98 +1,180 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NeoOn QBCore - File Management System
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+<div align="center">
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![AWS S3](https://img.shields.io/badge/AWS_S3-569A31?style=for-the-badge&logo=amazons3&logoColor=white)
+![AWS EC2](https://img.shields.io/badge/AWS_EC2-FF9900?style=for-the-badge&logo=amazonec2&logoColor=white)
+![Debian](https://img.shields.io/badge/Debian-A81D33?style=for-the-badge&logo=debian&logoColor=white)
 
-## Description
+**Sistema de gerenciamento de arquivos híbrido (Local + S3) para servidor FiveM QBCore**
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+[Documentação](#-visão-geral) • [Instalação](#-instalação) • [API](#-api-endpoints) • [Arquitetura](#-arquitetura)
 
-## Project setup
+</div>
 
-```bash
-$ npm install
-```
+---
 
-## Compile and run the project
+## 📋 Visão Geral
 
-```bash
-# development
-$ npm run start
+Sistema modular de gerenciamento de arquivos construído com NestJS para servidores FiveM QBCore, executando em instância EC2 Debian com sincronização automática para AWS S3.
 
-# watch mode
-$ npm run start:dev
+### 🎯 Características Principais
 
-# production mode
-$ npm run start:prod
-```
+- **🚀 Performance Máxima**: Leitura direta do filesystem local (zero latência S3)
+- **☁️ Backup Automático**: Sincronização em tempo real com AWS S3
+- **💾 Memory-Efficient**: Streaming para arquivos grandes (500MB+)
+- **🔒 Segurança**: Proteção contra path traversal e validação de extensões
+- **🔄 Atomicidade**: Operações local-first garantem consistência
+- **🛡️ Resiliência**: Circuit breaker pattern para tolerância a falhas S3
 
-## Run tests
+---
 
-```bash
-# unit tests
-$ npm run test
+## 🏗️ Arquitetura
 
-# e2e tests
-$ npm run test:e2e
+\`\`\`
+┌─────────────────────────────────────────────────────────┐
+│                    NestJS Application                   │
+│                                                         │
+│  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐ │
+│  │ FilesModule │  │  S3Module    │  │ ConfigModule  │ │
+│  └──────┬──────┘  └──────┬───────┘  └───────────────┘ │
+│         │                │                             │
+│  ┌──────▼──────┐  ┌──────▼───────┐                    │
+│  │FilesService │  │  S3Service   │  ← IAM Role        │
+│  └──────┬──────┘  └──────┬───────┘                    │
+│         │                │                             │
+│  ┌──────▼───────────────┬▼───────┐                    │
+│  │  StorageService               │                    │
+│  │  (Filesystem Abstraction)     │                    │
+│  └───────────────────────────────┘                    │
+└─────────────────────────────────────────────────────────┘
+         │                            │
+         ▼                            ▼
+┌─────────────────┐        ┌──────────────────┐
+│  Local Storage  │        │   AWS S3 Bucket  │
+│   (EC2 Disk)    │        │  driver-files-   │
+│   ~/neoon-v1/   │        │  neoon-qbcore-v1 │
+│   resources/    │        │                  │
+└─────────────────┘        └──────────────────┘
+    (Fonte Verdade)           (Backup/Sync)
+\`\`\`
 
-# test coverage
-$ npm run test:cov
-```
+---
 
-## Deployment
+## 📦 Instalação
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Pré-requisitos
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+- **Node.js**: v18+ ou v20+
+- **npm**: v9+
+- **Sistema Operacional**: Debian/Ubuntu (EC2)
+- **AWS**: Instância EC2 com IAM Role configurada
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+### 1. Clone o Repositório
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+\`\`\`bash
+git clone https://github.com/seu-usuario/neoon-server-s3-ec2.git
+cd neoon-server-s3-ec2
+\`\`\`
 
-## Resources
+### 2. Instale as Dependências
 
-Check out a few resources that may come in handy when working with NestJS:
+\`\`\`bash
+npm install
+\`\`\`
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### 3. Configure Variáveis de Ambiente
 
-## Support
+\`\`\`bash
+cp .env.example .env
+\`\`\`
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### 4. Configure Permissões Linux
 
-## Stay in touch
+\`\`\`bash
+sudo bash setup-permissions.sh
+\`\`\`
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### 5. Execute a Aplicação
 
-## License
+**Desenvolvimento:**
+\`\`\`bash
+npm run start:dev
+\`\`\`
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+**Produção:**
+\`\`\`bash
+npm run build
+npm run start:prod
+\`\`\`
+
+---
+
+## 🌐 API Endpoints
+
+### 🔍 Health Check
+
+\`\`\`http
+GET /files/health
+\`\`\`
+
+### 📁 Listar Arquivos
+
+\`\`\`http
+GET /files/list?path=qb-core
+\`\`\`
+
+### ⬆️ Upload de Arquivo
+
+\`\`\`bash
+curl -X POST http://localhost:3000/files/upload \\
+  -F "file=@script.lua" \\
+  -F "path=qb-core/server/script.lua"
+\`\`\`
+
+### ⬇️ Download de Arquivo
+
+\`\`\`http
+GET /files/download/qb-core/fxmanifest.lua
+\`\`\`
+
+### 🗑️ Deletar Arquivo
+
+\`\`\`http
+DELETE /files/qb-core/server/oldscript.lua
+\`\`\`
+
+Veja [api.http](./api.http) para exemplos completos.
+
+---
+
+## 🧪 Testando a API
+
+O projeto inclui um arquivo **api.http** com exemplos prontos. Use o REST Client do VS Code ou curl.
+
+---
+
+## 🔐 Segurança
+
+- ✅ Proteção contra path traversal
+- ✅ Validação de extensões de arquivo
+- ✅ Limite de upload (500MB)
+- ✅ IAM Roles (sem credenciais hardcoded)
+- ✅ Circuit breaker para resiliência S3
+
+---
+
+## 📚 Documentação
+
+- [Guia de Permissões Linux](./PERMISSIONS.md)
+- [Exemplos de API](./api.http)
+
+---
+
+<div align="center">
+
+**Feito com ❤️ para o NeoOn RP**
+
+</div>

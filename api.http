@@ -1,0 +1,320 @@
+### =====================================================
+### API REST - NeoOn QBCore File Management System
+### Servidor NestJS rodando em EC2 com sincronização S3
+### Bucket: driver-files-neoon-qbcore-v1
+### =====================================================
+
+@baseUrl = http://localhost:3000
+@resourcePath = qb-core
+
+### =====================================================
+### 1. HEALTH CHECK - Verificar status do sistema
+### =====================================================
+
+# @name healthCheck
+GET {{baseUrl}}/files/health
+Content-Type: application/json
+
+### =====================================================
+### 2. LIST FILES - Listar arquivos do diretório local
+### Fonte da Verdade: Filesystem Local
+### Custo: Zero (não acessa S3)
+### =====================================================
+
+# @name listRootFiles
+# Lista arquivos na raiz do diretório resources/
+GET {{baseUrl}}/files/list
+Content-Type: application/json
+
+###
+
+# @name listResourceFiles
+# Lista arquivos em um subdiretório específico
+GET {{baseUrl}}/files/list?path={{resourcePath}}
+Content-Type: application/json
+
+###
+
+# @name listNestedFiles
+# Lista arquivos em diretório aninhado
+GET {{baseUrl}}/files/list?path=qb-core/server
+Content-Type: application/json
+
+### =====================================================
+### 3. GET FILE METADATA - Obter metadados de arquivo
+### =====================================================
+
+# @name getFileMetadata
+GET {{baseUrl}}/files/metadata/qb-core/fxmanifest.lua
+Content-Type: application/json
+
+###
+
+# @name getFileMetadataJson
+GET {{baseUrl}}/files/metadata/qb-core/config.json
+Content-Type: application/json
+
+### =====================================================
+### 4. DOWNLOAD FILE - Download com streaming
+### Não carrega arquivo em memória - streaming direto
+### =====================================================
+
+# @name downloadFile
+GET {{baseUrl}}/files/download/qb-core/fxmanifest.lua
+Accept: */*
+
+###
+
+# @name downloadImage
+GET {{baseUrl}}/files/download/qb-core/logo.png
+Accept: image/png
+
+###
+
+# @name downloadAudio
+GET {{baseUrl}}/files/download/sounds/notification.ogg
+Accept: audio/ogg
+
+### =====================================================
+### 5. UPLOAD FILE - Upload com sincronização Local → S3
+### Operação Atômica:
+### 1. Salva localmente primeiro (Fonte da Verdade)
+### 2. Sincroniza com S3 em seguida
+### 3. Suporta até 500MB via streaming
+### =====================================================
+
+# @name uploadLuaFile
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="path"
+
+qb-core/server/test.lua
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="test.lua"
+Content-Type: text/plain
+
+-- QBCore Test Script
+local QBCore = exports['qb-core']:GetCoreObject()
+
+RegisterCommand('test', function(source, args)
+    print('Test command executed!')
+end, false)
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+
+# @name uploadJsonConfig
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="path"
+
+qb-core/config.json
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="config.json"
+Content-Type: application/json
+
+{
+  "serverName": "NeoOn RP",
+  "maxPlayers": 64,
+  "framework": "QBCore",
+  "version": "1.0.0",
+  "features": {
+    "inventory": true,
+    "banking": true,
+    "housing": true
+  }
+}
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+
+# @name uploadToRoot
+# Upload direto para raiz (sem especificar path)
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="README.md"
+Content-Type: text/plain
+
+# NeoOn QBCore Resources
+FiveM server resources for NeoOn RP
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+
+# @name uploadImage
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="path"
+
+assets/logo.png
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="logo.png"
+Content-Type: image/png
+
+[binary content]
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### =====================================================
+### 6. DELETE FILE - Remoção com sincronização Local → S3
+### Operação Atômica:
+### 1. Deleta localmente primeiro
+### 2. Remove do S3 em seguida
+### =====================================================
+
+# @name deleteTestFile
+DELETE {{baseUrl}}/files/qb-core/server/test.lua
+Content-Type: application/json
+
+###
+
+# @name deleteConfigFile
+DELETE {{baseUrl}}/files/qb-core/config.json
+Content-Type: application/json
+
+###
+
+# @name deleteRootFile
+DELETE {{baseUrl}}/files/README.md
+Content-Type: application/json
+
+###
+
+# @name deleteImageFile
+DELETE {{baseUrl}}/files/assets/logo.png
+Content-Type: application/json
+
+### =====================================================
+### 7. ERROR SCENARIOS - Testar validações e proteções
+### =====================================================
+
+# @name pathTraversalAttempt
+# Tentativa de Path Traversal (deve retornar 400)
+GET {{baseUrl}}/files/list?path=../../etc/passwd
+Content-Type: application/json
+
+###
+
+# @name fileNotFound
+# Arquivo inexistente (deve retornar 404)
+GET {{baseUrl}}/files/metadata/nonexistent/file.lua
+Content-Type: application/json
+
+###
+
+# @name invalidExtension
+# Upload com extensão não permitida (deve retornar 400)
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="path"
+
+malicious.exe
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="malicious.exe"
+Content-Type: application/octet-stream
+
+fake executable content
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+
+# @name fileTooLarge
+# Arquivo maior que 500MB (deve retornar 413/400)
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="largefile.ogg"
+Content-Type: audio/ogg
+
+[simulated large file > 500MB]
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### =====================================================
+### 8. CASOS DE USO COMUNS - QBCore Específico
+### =====================================================
+
+# @name listQBCoreResources
+# Lista todos os recursos QBCore
+GET {{baseUrl}}/files/list?path=qb-core
+Content-Type: application/json
+
+###
+
+# @name listQBCoreServer
+# Lista scripts do servidor QBCore
+GET {{baseUrl}}/files/list?path=qb-core/server
+Content-Type: application/json
+
+###
+
+# @name listQBCoreClient
+# Lista scripts do cliente QBCore
+GET {{baseUrl}}/files/list?path=qb-core/client
+Content-Type: application/json
+
+###
+
+# @name uploadQBCoreScript
+# Upload de um novo script QBCore
+POST {{baseUrl}}/files/upload
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="path"
+
+qb-core/server/commands.lua
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="commands.lua"
+Content-Type: text/plain
+
+local QBCore = exports['qb-core']:GetCoreObject()
+
+QBCore.Commands.Add('car', 'Spawn a vehicle', {{name='model', help='Model name'}}, false, function(source, args)
+    TriggerClientEvent('QBCore:Command:SpawnVehicle', source, args[1])
+end)
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###
+
+# @name downloadFxManifest
+# Download do manifest principal
+GET {{baseUrl}}/files/download/qb-core/fxmanifest.lua
+Accept: text/plain
+
+### =====================================================
+### NOTAS DE USO
+### =====================================================
+# 
+# 1. Instalar extensão REST Client no VS Code para usar este arquivo
+# 2. Ajustar @baseUrl conforme ambiente (localhost, IP do EC2, etc)
+# 3. Para uploads reais com binários, usar Postman/Insomnia ou curl
+# 4. Verificar sempre o /files/health antes de operações críticas
+# 5. Em produção, configurar CORS adequadamente no main.ts
+#
+# CURL EXAMPLES (para uploads reais):
+# 
+# Upload com curl:
+# curl -X POST http://localhost:3000/files/upload \
+#   -F "file=@/path/to/file.lua" \
+#   -F "path=qb-core/server/newscript.lua"
+#
+# Lista com curl:
+# curl http://localhost:3000/files/list?path=qb-core
+#
+# Download com curl:
+# curl -O http://localhost:3000/files/download/qb-core/fxmanifest.lua
+#
+# Delete com curl:
+# curl -X DELETE http://localhost:3000/files/qb-core/oldscript.lua
+#
+### =====================================================
