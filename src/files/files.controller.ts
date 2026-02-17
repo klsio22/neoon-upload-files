@@ -19,7 +19,7 @@ import { UploadFileDto } from './dto/file-operation.dto';
 
 @Controller('files')
 export class FilesController {
-  constructor(private filesService: FilesService) {}
+  constructor(private readonly filesService: FilesService) {}
 
   @Get('health')
   async healthCheck() {

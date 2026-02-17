@@ -33,9 +33,7 @@ export class S3Service {
 
   constructor(private readonly configService: ConfigService) {
     const region = this.configService.get<string>('aws.region') || 'us-east-1';
-    this.bucketName =
-      this.configService.get<string>('aws.s3Bucket') ||
-      'driver-files-neoon-qbcore-v1';
+    this.bucketName = this.configService.get<string>('aws.s3Bucket') || 'driver-files-neoon-qbcore-v1';
 
     // Configuração do S3 Client com IAM Role via Instance Metadata
     this.s3Client = new S3Client({
@@ -128,9 +126,7 @@ export class S3Service {
       const result = await this.s3Client.send(command);
 
       this.resetCircuitBreaker();
-      this.logger.log(
-        `File uploaded to S3 (simple): ${key} (ETag: ${result.ETag})`,
-      );
+      this.logger.log(`File uploaded to S3 (simple): ${key} (ETag: ${result.ETag})`);
 
       return { success: true, etag: result.ETag };
     } catch (error) {

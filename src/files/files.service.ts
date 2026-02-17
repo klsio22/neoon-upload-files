@@ -8,8 +8,8 @@ export class FilesService {
   private readonly logger = new Logger(FilesService.name);
 
   constructor(
-    private storageService: StorageService,
-    private s3Service: S3Service,
+    private readonly storageService: StorageService,
+    private readonly s3Service: S3Service,
   ) {}
 
   uploadFile(filePath: string, buffer: Buffer): UploadResult {
