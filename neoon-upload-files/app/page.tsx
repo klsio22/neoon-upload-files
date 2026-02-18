@@ -194,7 +194,7 @@ export default function FileManager() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200">
+    <div className="min-h-screen bg-white">
       <Header
         onCreateFolderToggle={() => setShowCreateFolder(!showCreateFolder)}
       />

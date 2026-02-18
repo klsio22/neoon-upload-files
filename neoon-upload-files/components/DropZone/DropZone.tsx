@@ -44,11 +44,12 @@ export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
         e.target.value = ""
     }
 
-    let stateClass = "border-base-300 bg-base-200 hover:border-primary hover:bg-primary/5 cursor-pointer"
+    // Use darker background and keep it dark on hover for better contrast
+    let stateClass = "border-base-300 bg-gray-800 text-white hover:border-primary hover:bg-gray-700 cursor-pointer"
     if (isUploading) {
-        stateClass = "border-base-300 bg-base-200 opacity-60 cursor-not-allowed"
+        stateClass = "border-base-300 bg-gray-800 text-white opacity-60 cursor-not-allowed"
     } else if (isDragging) {
-        stateClass = "border-primary bg-primary/10 scale-[1.02]"
+        stateClass = "border-primary bg-primary/20 scale-[1.02] text-white"
     }
 
     const dropZoneClass = [
