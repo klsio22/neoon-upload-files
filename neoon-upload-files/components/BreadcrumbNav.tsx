@@ -10,11 +10,11 @@ interface BreadcrumbNavProps {
   onNavigate: (prefix: string) => void
 }
 
-export function BreadcrumbNav({ breadcrumbs, onNavigate }: BreadcrumbNavProps) {
+export function BreadcrumbNav({ breadcrumbs, onNavigate }: Readonly<BreadcrumbNavProps>) {
   return (
     <div className="flex items-center gap-2 text-sm">
       {breadcrumbs.map((crumb, i) => (
-        <React.Fragment key={i}>
+        <React.Fragment key={crumb.prefix}>
           {i > 0 && <span className="text-gray-400">/</span>}
           <button
             onClick={() => onNavigate(crumb.prefix)}
