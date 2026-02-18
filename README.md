@@ -2,7 +2,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+First, set up the database:
+
+```bash
+# Run Prisma migrations
+npx prisma migrate dev
+
+# Seed the database with test user
+npm run seed
+```
+
+Then, run the development server:
 
 ```bash
 npm run dev
@@ -19,6 +29,21 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Authentication
+
+This project includes JWT-based authentication with SQLite database.
+
+**Default test user credentials:**
+- Email: `admin@example.com`
+- Password: `qc44?0N+d1g~5KnJ923v`
+
+To access the file manager, you need to log in at `/sign-in`.
+
+**Available auth endpoints:**
+- `POST /api/auth/sign-in` - Login with email and password
+- `POST /api/auth/logout` - Logout
+- `GET /api/auth/session` - Get current session
 
 ## Learn More
 
