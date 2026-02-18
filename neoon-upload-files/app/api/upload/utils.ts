@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const RESOURCES_DIR = path.join(process.cwd(), 'public', 'resources');
+const DEFAULT_EXTERNAL_DIR = path.resolve(process.cwd(), '..', 'resources');
+const RESOURCES_DIR = process.env.NEOON_RESOURCES_DIR
+  ? path.resolve(process.env.NEOON_RESOURCES_DIR)
+  : DEFAULT_EXTERNAL_DIR;
 
 export function ensureDirExists(dirPath: string): void {
   if (!fs.existsSync(dirPath)) {
@@ -71,5 +74,12 @@ export function scheduleTempCleanup(tmpDir: string): void {
 }
 
 export function getResourcesDir(): string {
-  return RESOURCES_DIR;
+  // Ensure the resources dir exists and return the absolute path
+  try {
+    ensureDirExists(RESOURCES_DIR)
+  } catch (e) {
+    console.error('Failed to ensure resources directory exists:', e)
+  }
+
+  return RESOURCES_DIR
 }

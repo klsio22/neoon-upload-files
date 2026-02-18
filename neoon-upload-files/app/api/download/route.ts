@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import fs from "node:fs"
 import path from "node:path"
 import archiver from "archiver"
+import { getResourcesDir, ensureDirExists } from "../upload/utils"
 
-const RESOURCES_DIR = path.join(process.cwd(), "public", "resources")
+const RESOURCES_DIR = getResourcesDir()
+ensureDirExists(RESOURCES_DIR)
 
 export const maxDuration = 300 // 5 minutos para downloads grandes
 

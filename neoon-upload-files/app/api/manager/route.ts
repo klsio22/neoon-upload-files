@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import fs from "fs"
 import path from "path"
+import { getResourcesDir, ensureDirExists } from "../upload/utils"
 
-const RESOURCES_DIR = path.resolve(process.cwd(), "public/resources")
-
-// Garante que a pasta existe
-if (!fs.existsSync(RESOURCES_DIR)) {
-  fs.mkdirSync(RESOURCES_DIR, { recursive: true })
-}
+const RESOURCES_DIR = getResourcesDir()
+ensureDirExists(RESOURCES_DIR)
 
 interface FileItem {
   name: string
