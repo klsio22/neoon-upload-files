@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Permite uploads grandes (até 20GB total)
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "20gb",
+    },
+  },
 };
 
 export default nextConfig;
