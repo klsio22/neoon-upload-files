@@ -43,7 +43,9 @@ export default async function handler(
 }
 
 function handleGet(req: NextApiRequest, res: NextApiResponse) {
-  const { dir = "" } = req.query
+  const { dir = "", limit = "1000", offset = "0" } = req.query
+  const pageLimit = Math.min(parseInt(limit as string, 10) || 1000, 10000) // Máximo 10k por página
+  const pageOffset = Math.max(parseInt(offset as string, 10) || 0, 0)
 
   try {
     const fullPath = path.join(RESOURCES_DIR, dir as string)
@@ -64,8 +66,10 @@ function handleGet(req: NextApiRequest, res: NextApiResponse) {
     }
 
     const entries = fs.readdirSync(fullPath, { withFileTypes: true })
+    const totalItems = entries.length
 
     const items: FileItem[] = entries
+      .slice(pageOffset, pageOffset + pageLimit)
       .map((entry) => {
         const entryPath = path.join(fullPath, entry.name)
         const entryStat = fs.statSync(entryPath)
@@ -88,7 +92,15 @@ function handleGet(req: NextApiRequest, res: NextApiResponse) {
         return a.name.localeCompare(b.name)
       })
 
-    return res.status(200).json({ items })
+    return res.status(200).json({
+      items,
+      pagination: {
+        total: totalItems,
+        limit: pageLimit,
+        offset: pageOffset,
+        hasMore: pageOffset + pageLimit < totalItems,
+      },
+    })
   } catch (error) {
     console.error("List error:", error)
     return res

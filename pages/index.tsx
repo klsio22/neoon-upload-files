@@ -54,25 +54,34 @@ export default function FileManager() {
       setError(null)
       setUploadProgress(0)
 
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i]
-        const formData = new FormData()
+      // Send all files in a single request
+      const formData = new FormData()
+      const fileArray = Array.from(files)
+      let totalSize = 0
+
+      for (const file of fileArray) {
         formData.append("file", file)
-
-        const response = await fetch(`/api/upload?dir=${encodeURIComponent(currentPath)}`, {
-          method: "POST",
-          body: formData,
-        })
-
-        if (!response.ok) {
-          const data = await response.json()
-          throw new Error(data.error || "Upload failed")
-        }
-
-        setMessage(`✅ ${file.name} enviado!`)
-        setUploadProgress(Math.round(((i + 1) / files.length) * 100))
+        totalSize += file.size
       }
 
+      formData.append("dir", currentPath)
+
+      console.log(`📤 Uploading ${fileArray.length} files (${(totalSize / 1024 / 1024).toFixed(2)}MB)`)
+      setMessage(`📤 Enviando ${fileArray.length} arquivos...`)
+
+      const response = await fetch(`/api/upload`, {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        const errorMsg = data.details || data.error || "Upload failed"
+        throw new Error(errorMsg)
+      }
+
+      const result = await response.json()
+      setMessage(`✅ ${result.uploadedCount} arquivo(s) enviado(s) com sucesso!`)
       setUploadProgress(100)
       await loadItems()
       event.target.value = ""
@@ -80,6 +89,7 @@ export default function FileManager() {
       setTimeout(() => setUploadProgress(null), 1500)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed")
+      console.error("File upload error:", err)
       setUploadProgress(null)
     } finally {
       setUploading(false)
@@ -95,34 +105,45 @@ export default function FileManager() {
       setError(null)
       setUploadProgress(0)
 
+      // Send all files in a single request to preserve folder structure
+      const formData = new FormData()
       const fileArray = Array.from(files)
+      let totalSize = 0
+      const filePaths: { [key: number]: string } = {}
 
       for (let i = 0; i < fileArray.length; i++) {
         const file = fileArray[i]
-        const relativePath = (file as any).webkitRelativePath || file.name
-        const pathParts = relativePath.split("/")
-        const filePathInFolder = pathParts.slice(1).join("/")
-
-        if (!filePathInFolder) continue
-
-        const folderPath = currentPath + (filePathInFolder.substring(0, filePathInFolder.lastIndexOf("/") + 1) || "")
-        const formData = new FormData()
         formData.append("file", file)
-
-        const response = await fetch(`/api/upload?dir=${encodeURIComponent(folderPath)}`, {
-          method: "POST",
-          body: formData,
-        })
-
-        if (!response.ok) {
-          const data = await response.json()
-          throw new Error(data.error || "Upload failed")
-        }
-
-        setMessage(`✅ ${filePathInFolder} enviado!`)
-        setUploadProgress(Math.round(((i + 1) / fileArray.length) * 100))
+        
+        // Capturar o caminho relativo da pasta (webkitRelativePath)
+        const relativePath = (file as any).webkitRelativePath || file.name
+        filePaths[i] = relativePath
+        formData.append(`filePath_${i}`, relativePath)
+        
+        console.log(`📁 Including file: ${relativePath} (${(file.size / 1024).toFixed(2)}KB)`)
+        totalSize += file.size
       }
 
+      // Enviar metadados dos caminhos
+      formData.append("filePaths", JSON.stringify(filePaths))
+      formData.append("dir", currentPath)
+
+      console.log(`📦 Uploading folder with ${fileArray.length} files (${(totalSize / 1024 / 1024).toFixed(2)}MB)`)
+      setMessage(`📤 Enviando ${fileArray.length} arquivos...`)
+
+      const response = await fetch(`/api/upload`, {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        const errorMsg = data.details || data.error || "Upload failed"
+        throw new Error(errorMsg)
+      }
+
+      const result = await response.json()
+      setMessage(`✅ ${result.uploadedCount} arquivo(s) enviado(s) com sucesso!`)
       setUploadProgress(100)
       await loadItems()
       event.target.value = ""
@@ -130,6 +151,7 @@ export default function FileManager() {
       setTimeout(() => setUploadProgress(null), 1500)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed")
+      console.error("Folder upload error:", err)
       setUploadProgress(null)
     } finally {
       setUploading(false)
