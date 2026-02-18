@@ -59,11 +59,9 @@ export default function FileManager() {
 
       const formData = new FormData()
       const fileArray = Array.from(files)
-      let totalSize = 0
 
       for (const file of fileArray) {
         formData.append("file", file)
-        totalSize += file.size
       }
 
       formData.append("dir", currentPath)

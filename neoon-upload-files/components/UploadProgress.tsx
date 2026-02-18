@@ -1,8 +1,8 @@
 interface UploadProgressProps {
-  progress: number | null
+  readonly progress: number | null
 }
 
-export function UploadProgress({ progress }: UploadProgressProps) {
+export function UploadProgress({ progress }: Readonly<UploadProgressProps>) {
   if (progress === null) return null
 
   return (

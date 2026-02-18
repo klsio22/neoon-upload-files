@@ -14,7 +14,7 @@ export function MessageAlert({
   message,
   onClose,
   autoDismissMs = 3000,
-}: MessageAlertProps) {
+}: Readonly<MessageAlertProps>) {
   useEffect(() => {
     if (message && type === "success" && autoDismissMs > 0) {
       const timer = setTimeout(onClose, autoDismissMs)
@@ -35,7 +35,7 @@ export function MessageAlert({
         <pre className="text-sm whitespace-pre-wrap font-mono break-all flex-1">
           {message}
         </pre>
-        <button onClick={onClose} className="ml-4 text-xl leading-none flex-shrink-0">
+        <button onClick={onClose} className="ml-4 text-xl leading-none">
           ✕
         </button>
       </div>
