@@ -4,7 +4,6 @@ import bcrypt from 'bcryptjs';
 async function main() {
   console.log('Seeding database...');
 
-  // Create test user
   const hashedPassword = await bcrypt.hash('qc44?0N+d1g~5KnJ923v', 10);
 
   await prisma.user.upsert({
