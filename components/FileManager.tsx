@@ -78,7 +78,7 @@ export function FileManager() {
       }
 
       const result = await response.json()
-      setMessage(`✅ ${result.uploadedCount} arquivo(s) enviado(s) com sucesso!`)
+      setMessage(`${result.uploadedCount} arquivo(s) enviado(s) com sucesso!`)
       setUploadProgress(100)
       await loadItems()
       setTimeout(() => setUploadProgress(null), 1500)

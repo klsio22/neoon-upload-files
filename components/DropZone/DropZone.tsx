@@ -58,11 +58,11 @@ export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
         stateClass,
     ].join(" ")
     // derive icon symbol without nested ternary
-    let iconSymbol = "☁️"
+    let iconSymbol = "▲"
     if (isUploading) {
         iconSymbol = "⏳"
     } else if (isDragging) {
-        iconSymbol = "📂"
+        iconSymbol = "→"
     }
 
     // derive content block without nested ternary
@@ -90,7 +90,7 @@ export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
 
                 <div className="dropdown dropdown-top">
                     <button tabIndex={0} type="button" className="btn btn-primary btn-sm gap-2">
-                        📂 Select Files or Folder
+                        Select Files or Folder
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                             <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                         </svg>
@@ -98,12 +98,12 @@ export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
                     <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-10 w-52 p-2 shadow mb-1">
                         <li>
                             <button type="button" onClick={() => fileInputRef.current?.click()}>
-                                📄 Files (multiple)
+                                Files (multiple)
                             </button>
                         </li>
                         <li>
                             <button type="button" onClick={() => folderInputRef.current?.click()}>
-                                📁 Folder (with subfolders)
+                                Folder (with subfolders)
                             </button>
                         </li>
                     </ul>

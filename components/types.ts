@@ -8,39 +8,39 @@ export interface FileItem {
 
 export const FILE_ICONS: Record<string, string> = {
   // Images
-  jpg: "🖼️",
-  jpeg: "🖼️",
-  png: "🖼️",
-  gif: "🖼️",
-  webp: "🖼️",
-  svg: "🖼️",
+  jpg: "JPG",
+  jpeg: "JPG",
+  png: "PNG",
+  gif: "GIF",
+  webp: "WEBP",
+  svg: "SVG",
   // Documents
-  pdf: "📕",
-  doc: "📝",
-  docx: "📝",
-  txt: "📄",
-  md: "📄",
+  pdf: "PDF",
+  doc: "DOC",
+  docx: "DOCX",
+  txt: "TXT",
+  md: "MD",
   // Code
-  lua: "📜",
-  js: "📜",
-  ts: "📜",
-  json: "📋",
-  sql: "🗄️",
-  xml: "📋",
+  lua: "LUA",
+  js: "JS",
+  ts: "TS",
+  json: "JSON",
+  sql: "SQL",
+  xml: "XML",
   // Archives
-  zip: "📦",
-  rar: "📦",
-  tar: "📦",
-  gz: "📦",
+  zip: "ZIP",
+  rar: "RAR",
+  tar: "TAR",
+  gz: "GZ",
   // Media
-  mp4: "🎬",
-  mp3: "🎵",
-  wav: "🎵",
+  mp4: "MP4",
+  mp3: "MP3",
+  wav: "WAV",
 }
 
 export function getFileIcon(name: string): string {
   const ext = name.split(".").pop()?.toLowerCase() ?? ""
-  return FILE_ICONS[ext] ?? "📄"
+  return FILE_ICONS[ext] ?? "FILE"
 }
 
 export function formatFileSize(bytes?: number): string {

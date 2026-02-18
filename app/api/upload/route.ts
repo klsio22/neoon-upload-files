@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
 
     const uploadedCount = processFiles(files, uploadDir, filePathsMap);
 
-    console.log(`✅ Upload finalizado: ${uploadedCount} arquivos processados`);
+    console.log(`Upload completed: ${uploadedCount} files processed`);
 
     if (usedTmpDir) scheduleTempCleanup(usedTmpDir);
 

@@ -47,7 +47,7 @@ function createFormParser(tmpDir: string) {
 }
 
 function logParsedFiles(fileCount: number): void {
-  console.log(`✅ Parse finalizado: ${fileCount} arquivos recebidos`);
+  console.log(`Parse completed: ${fileCount} files received`);
 }
 
 function countFiles(
@@ -61,9 +61,7 @@ function countFiles(
       if (f) {
         fileCount++;
         if (fileCount % 100 === 0) {
-          console.log(
-            `📦 Processados: ${fileCount} arquivos (último: ${f.originalFilename})`,
-          );
+          console.log(`Progress: ${fileCount} files received...`);
         }
       }
     });
@@ -95,8 +93,6 @@ export async function parseForm(
         const typedFiles = files as Record<string, FormidableFile | FormidableFile[]>;
         const fileCount = countFiles(typedFiles);
         logParsedFiles(fileCount);
-        console.log(`📦 Files object keys: ${Object.keys(typedFiles)}`);
-        console.log(`📦 Parsed dir field from form: ${JSON.stringify(typedFields.dir)}`);
 
         resolve({
           fields: typedFields,
