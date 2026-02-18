@@ -18,7 +18,7 @@ export function CreateFolderForm({
   if (!isOpen) return null
 
   return (
-    <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+    <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-zinc-800">
       <div className="flex gap-2">
         <input
           type="text"
