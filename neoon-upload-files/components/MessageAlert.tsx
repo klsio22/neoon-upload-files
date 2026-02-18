@@ -57,16 +57,20 @@ export function MessageAlert({
   )
 
   return (
-    <div role="alert" className={`alert ${alertClass} mb-4`}>
-      {icon}
-      <div className="flex-1">
-        <pre className="text-sm whitespace-pre-wrap font-mono break-all">
-          {message}
-        </pre>
+    <div className="fixed left-0 right-0 bottom-4 flex justify-center z-50 pointer-events-none">
+      <div className="toast">
+        <div role="alert" className={`alert ${alertClass} mb-0 pointer-events-auto`}>
+          {icon}
+          <div className="flex-1">
+            <pre className="text-sm whitespace-pre-wrap font-mono break-all">
+              {message}
+            </pre>
+          </div>
+          <button onClick={onClose} className="btn btn-sm btn-ghost">
+            ✕
+          </button>
+        </div>
       </div>
-      <button onClick={onClose} className="btn btn-sm btn-ghost">
-        ✕
-      </button>
     </div>
   )
 }
