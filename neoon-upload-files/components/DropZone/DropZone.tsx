@@ -7,7 +7,13 @@ import { processDataTransferItems, processFileList } from "./fileSystemUtils"
 export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
     const [isDragging, setIsDragging] = useState(false)
     const fileInputRef = useRef<HTMLInputElement>(null)
-    const folderInputRef = useRef<HTMLInputElement>(null)
+    const folderInputRef = useRef<HTMLInputElement | null>(null)
+
+    // webkitdirectory is not in React's InputHTMLAttributes, so we set it via ref callback
+    const setFolderInputRef = (el: HTMLInputElement | null) => {
+        folderInputRef.current = el
+        if (el) el.setAttribute('webkitdirectory', '')
+    }
 
     const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
         e.preventDefault()
@@ -79,15 +85,27 @@ export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
                     </p>
                 </div>
 
-                <div className="divider text-center text-xs text-base-content/40 w-48">or</div>
+                <div className="divider text-center text-xs text-base-content/40 w-48 mx-auto">or</div>
 
-                <div className="flex gap-3 flex-wrap justify-center">
-                    <button type="button" className="btn btn-primary btn-sm gap-2" onClick={() => fileInputRef.current?.click()}>
-                        📄 Select Files
+                <div className="dropdown dropdown-top">
+                    <button tabIndex={0} type="button" className="btn btn-primary btn-sm gap-2">
+                        📂 Select Files or Folder
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
                     </button>
-                    <button type="button" className="btn btn-secondary btn-sm gap-2" onClick={() => folderInputRef.current?.click()}>
-                        📁 Select Folder
-                    </button>
+                    <ul tabIndex={0} className="dropdown-content menu bg-base-100 rounded-box z-10 w-52 p-2 shadow mb-1">
+                        <li>
+                            <button type="button" onClick={() => fileInputRef.current?.click()}>
+                                📄 Files (multiple)
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" onClick={() => folderInputRef.current?.click()}>
+                                📁 Folder (with subfolders)
+                            </button>
+                        </li>
+                    </ul>
                 </div>
             </>
         )
@@ -98,7 +116,7 @@ export function DropZone({ isUploading, onUpload }: Readonly<DropZoneProps>) {
             {/* Hidden inputs */}
             <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleInputChange} disabled={isUploading} />
             <input
-                ref={folderInputRef}
+                ref={setFolderInputRef}
                 type="file"
                 multiple
                 className="hidden"

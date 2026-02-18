@@ -61,8 +61,8 @@ export default function FileManager() {
 
       const formData = new FormData()
 
-      for (let i = 0; i < files.length; i++) {
-        formData.append("file", files[i])
+      for (const file of files) {
+        formData.append("file", file)
       }
 
       formData.append("filePaths", JSON.stringify(filePaths))

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "S3 Explorer - File Manager",
+  title: "Neoon Upload Files",
   description: "Upload, download and manage files",
 };
 

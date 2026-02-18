@@ -49,8 +49,8 @@ export async function processDataTransferItems(
 ): Promise<DropZoneResult> {
   // Step 1: collect entries synchronously
   const entries: FileSystemEntry[] = []
-  for (let i = 0; i < items.length; i++) {
-    const entry = items[i].webkitGetAsEntry?.()
+  for (const item of Array.from(items)) {
+    const entry = item.webkitGetAsEntry?.()
     if (entry) entries.push(entry)
   }
 
