@@ -1,18 +1,15 @@
 "use client"
 
-import React, { useState, ChangeEvent, useEffect } from "react"
+import React, { useState, useEffect } from "react"
 import { Header } from "@/components/Header"
 import { BreadcrumbNav } from "@/components/BreadcrumbNav"
 import { CreateFolderForm } from "@/components/CreateFolderForm"
 import { UploadProgress } from "@/components/UploadProgress"
 import { MessageAlert } from "@/components/MessageAlert"
 import { ConfirmModal } from "@/components/ConfirmModal"
+import { DropZone, type DropZoneResult } from "@/components/DropZone"
 import { FileGrid } from "@/components/FileGrid"
 import type { FileItem } from "@/components/types"
-
-function hasWebKitRelativePath(file: File): file is File & { webkitRelativePath: string } {
-  return 'webkitRelativePath' in file;
-}
 
 export default function FileManager() {
   const [currentPath, setCurrentPath] = useState("")
@@ -54,9 +51,8 @@ export default function FileManager() {
     }
   }
 
-  const handleFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files
-    if (!files || files.length === 0) return
+  const handleUpload = async ({ files, filePaths }: DropZoneResult) => {
+    if (files.length === 0) return
 
     try {
       setUploading(true)
@@ -64,60 +60,14 @@ export default function FileManager() {
       setUploadProgress(0)
 
       const formData = new FormData()
-      const fileArray = Array.from(files)
 
-      for (const file of fileArray) {
-        formData.append("file", file)
-      }
-
-      formData.append("dir", currentPath)
-      setMessage(`📤 Enviando ${fileArray.length} arquivos...`)
-
-      const response = await fetch(`/api/upload`, { method: "POST", body: formData })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.details || data.error || "Upload failed")
-      }
-
-      const result = await response.json()
-      setMessage(`✅ ${result.uploadedCount} arquivo(s) enviado(s) com sucesso!`)
-      setUploadProgress(100)
-      await loadItems()
-      event.target.value = ""
-      setTimeout(() => setUploadProgress(null), 1500)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed")
-      setUploadProgress(null)
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  const handleFolderUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files
-    if (!files || files.length === 0) return
-
-    try {
-      setUploading(true)
-      setError(null)
-      setUploadProgress(0)
-
-      const formData = new FormData()
-      const fileArray = Array.from(files)
-      const filePaths: { [key: number]: string } = {}
-
-      for (let i = 0; i < fileArray.length; i++) {
-        const file = fileArray[i]
-        formData.append("file", file)
-        const relativePath = hasWebKitRelativePath(file) ? file.webkitRelativePath : file.name
-        filePaths[i] = relativePath
-        formData.append(`filePath_${i}`, relativePath)
+      for (let i = 0; i < files.length; i++) {
+        formData.append("file", files[i])
       }
 
       formData.append("filePaths", JSON.stringify(filePaths))
       formData.append("dir", currentPath)
-      setMessage(`📤 Enviando ${fileArray.length} arquivos...`)
+      setMessage(`📤 Enviando ${files.length} arquivo(s)...`)
 
       const response = await fetch(`/api/upload`, { method: "POST", body: formData })
 
@@ -130,7 +80,6 @@ export default function FileManager() {
       setMessage(`✅ ${result.uploadedCount} arquivo(s) enviado(s) com sucesso!`)
       setUploadProgress(100)
       await loadItems()
-      event.target.value = ""
       setTimeout(() => setUploadProgress(null), 1500)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed")
@@ -239,15 +188,12 @@ export default function FileManager() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-base-200">
       <Header
         onCreateFolderToggle={() => setShowCreateFolder(!showCreateFolder)}
-        onFileSelect={handleFileUpload}
-        onFolderSelect={handleFolderUpload}
-        isUploading={uploading}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-4">
         <CreateFolderForm
           isOpen={showCreateFolder}
           folderName={newFolderName}
@@ -255,13 +201,16 @@ export default function FileManager() {
           onCreateClick={handleCreateFolder}
           onCancelClick={() => { setShowCreateFolder(false); setNewFolderName("") }}
         />
-        <UploadProgress progress={uploadProgress} />
-        <BreadcrumbNav breadcrumbs={getBreadcrumbs()} onNavigate={(path) => setCurrentPath(path)} />
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <DropZone isUploading={uploading} onUpload={handleUpload} />
+
+        <UploadProgress progress={uploadProgress} />
+
+        <BreadcrumbNav breadcrumbs={getBreadcrumbs()} onNavigate={(path) => setCurrentPath(path)} />
+
         <MessageAlert type="error" message={error} onClose={() => setError(null)} />
         <MessageAlert type="success" message={message} onClose={() => setMessage(null)} />
+
         <FileGrid
           items={items}
           loading={loading}
