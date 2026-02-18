@@ -7,16 +7,15 @@ export function UploadProgress({ progress }: Readonly<UploadProgressProps>) {
 
   return (
     <div className="mb-4">
-      <div className="flex justify-between text-xs text-gray-600 mb-1">
-        <span>Enviando arquivo...</span>
-        <span>{progress}%</span>
+      <div className="flex justify-between text-sm mb-2">
+        <span className="text-gray-600">Uploading file...</span>
+        <span className="text-gray-600 font-semibold">{progress}%</span>
       </div>
-      <div className="w-full bg-gray-200 rounded-full h-2">
-        <div
-          className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
+      <progress 
+        className="progress progress-primary w-full" 
+        value={progress} 
+        max="100"
+      />
     </div>
   )
 }

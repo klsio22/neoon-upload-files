@@ -25,20 +25,48 @@ export function MessageAlert({
   if (!message) return null
 
   const isError = type === "error"
-  const bgColor = isError ? "bg-red-50" : "bg-green-50"
-  const borderColor = isError ? "border-red-200" : "border-green-200"
-  const textColor = isError ? "text-red-700" : "text-green-700"
+  const alertClass = isError ? "alert-error" : "alert-success"
+  const icon = isError ? (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-6 w-6 shrink-0 stroke-current"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        d="M10 14l1.26-2.75.75-1.48.75 1.48L14 14m-4 0h4m7-4a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  ) : (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-6 w-6 shrink-0 stroke-current"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  )
 
   return (
-    <div className={`mb-4 p-4 ${bgColor} border ${borderColor} rounded-lg ${textColor}`}>
-      <div className="flex justify-between items-start">
-        <pre className="text-sm whitespace-pre-wrap font-mono break-all flex-1">
+    <div role="alert" className={`alert ${alertClass} mb-4`}>
+      {icon}
+      <div className="flex-1">
+        <pre className="text-sm whitespace-pre-wrap font-mono break-all">
           {message}
         </pre>
-        <button onClick={onClose} className="ml-4 text-xl leading-none">
-          ✕
-        </button>
       </div>
+      <button onClick={onClose} className="btn btn-sm btn-ghost">
+        ✕
+      </button>
     </div>
   )
 }

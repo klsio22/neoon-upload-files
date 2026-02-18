@@ -6,6 +6,7 @@ import { BreadcrumbNav } from "@/components/BreadcrumbNav"
 import { CreateFolderForm } from "@/components/CreateFolderForm"
 import { UploadProgress } from "@/components/UploadProgress"
 import { MessageAlert } from "@/components/MessageAlert"
+import { ConfirmModal } from "@/components/ConfirmModal"
 import { FileGrid } from "@/components/FileGrid"
 import type { FileItem } from "@/components/types"
 
@@ -23,6 +24,11 @@ export default function FileManager() {
   const [showCreateFolder, setShowCreateFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [confirmModal, setConfirmModal] = useState<{ open: boolean; path: string; isFolder: boolean }>({
+    open: false,
+    path: "",
+    isFolder: false,
+  })
 
   useEffect(() => {
     loadItems()
@@ -134,8 +140,16 @@ export default function FileManager() {
     }
   }
 
-  const handleDelete = async (filePath: string, isFolder: boolean) => {
-    if (!confirm(`Delete this ${isFolder ? "folder and all its contents" : "file"}?`)) return
+  const handleDelete = (filePath: string, isFolder: boolean) => {
+    setConfirmModal({
+      open: true,
+      path: filePath,
+      isFolder,
+    })
+  }
+
+  const handleConfirmDelete = async () => {
+    const { path: filePath } = confirmModal
 
     try {
       const response = await fetch(`/api/manager?path=${encodeURIComponent(filePath)}`, {
@@ -149,10 +163,16 @@ export default function FileManager() {
 
       const data = await response.json()
       setMessage(data.message)
+      setConfirmModal({ open: false, path: "", isFolder: false })
       await loadItems()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete")
+      setConfirmModal({ open: false, path: "", isFolder: false })
     }
+  }
+
+  const handleCancelDelete = () => {
+    setConfirmModal({ open: false, path: "", isFolder: false })
   }
 
   const handleDownload = async (filePath: string, name: string) => {
@@ -250,6 +270,17 @@ export default function FileManager() {
           onDeleteClick={handleDelete}
         />
       </div>
+
+      <ConfirmModal
+        isOpen={confirmModal.open}
+        title="Confirmar Exclusão"
+        message={`Delete this ${confirmModal.isFolder ? "folder and all its contents" : "file"}?`}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDangerous
+      />
     </div>
   )
 }

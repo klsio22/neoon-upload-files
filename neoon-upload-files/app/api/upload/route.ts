@@ -12,7 +12,7 @@ import {
   getResourcesDir,
 } from './utils';
 
-export const maxDuration = 600; // 10 minutos para uploads grandes
+export const maxDuration = 600;
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
