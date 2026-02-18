@@ -1,12 +1,12 @@
 import React from "react"
-import { S3Item, getFileIcon, formatFileSize } from "./types"
+import { FileItem, getFileIcon, formatFileSize } from "./types"
 
 interface FileGridProps {
-  items: S3Item[]
+  items: FileItem[]
   loading: boolean
-  onFolderClick: (key: string) => void
-  onDownloadClick: (key: string, name: string) => void
-  onDeleteClick: (key: string, isFolder: boolean) => void
+  onFolderClick: (path: string) => void
+  onDownloadClick: (path: string, name: string) => void
+  onDeleteClick: (path: string, isFolder: boolean) => void
 }
 
 export function FileGrid({
@@ -36,7 +36,7 @@ export function FileGrid({
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
       {items.map((item) => (
         <div
-          key={item.key}
+          key={item.path}
           className="bg-white rounded-lg border border-gray-200 hover:shadow-lg transition overflow-hidden"
         >
           <div className="p-4">
@@ -45,7 +45,7 @@ export function FileGrid({
               className="flex items-center gap-3 mb-3 cursor-pointer group"
               onClick={() => {
                 if (item.type === "folder") {
-                  onFolderClick(item.key)
+                  onFolderClick(item.path.endsWith("/") ? item.path : item.path + "/")
                 }
               }}
             >
@@ -68,14 +68,14 @@ export function FileGrid({
             <div className="flex gap-2">
               {item.type === "file" && (
                 <button
-                  onClick={() => onDownloadClick(item.key, item.name)}
+                  onClick={() => onDownloadClick(item.path, item.name)}
                   className="flex-1 text-sm bg-blue-50 text-blue-600 py-1 rounded hover:bg-blue-100 transition"
                 >
                   Download
                 </button>
               )}
               <button
-                onClick={() => onDeleteClick(item.key, item.type === "folder")}
+                onClick={() => onDeleteClick(item.path, item.type === "folder")}
                 className="flex-1 text-sm bg-red-50 text-red-600 py-1 rounded hover:bg-red-100 transition"
               >
                 Delete

@@ -1,15 +1,9 @@
-export interface S3Item {
+export interface FileItem {
   name: string
-  key: string
+  path: string
   type: "file" | "folder"
   size?: number
-  lastModified?: Date
-}
-
-export interface UploadResponse {
-  success: boolean
-  fileName?: string
-  originalName?: string
+  modified?: Date
 }
 
 export const FILE_ICONS: Record<string, string> = {

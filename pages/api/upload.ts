@@ -1,82 +1,9 @@
-import { NextApiRequest, NextApiResponse } from "next"
-import { createRouter } from "next-connect"
-import multer, { Multer } from "multer"
-import sharp from "sharp"
-import { uploadFile, isAwsConfigured } from "../../server/s3"
+import type { NextApiRequest, NextApiResponse } from "next"
+import fs from "fs"
+import path from "path"
+import { IncomingForm } from "formidable"
 
-interface MulterRequest extends NextApiRequest {
-  file?: Express.Multer.File
-}
-
-const IMAGE_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "image/svg+xml",
-  "image/tiff",
-  "image/bmp",
-]
-
-const storage = multer.memoryStorage()
-const upload: Multer = multer({
-  storage,
-  limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB max
-})
-
-const router = createRouter<MulterRequest, NextApiResponse>()
-
-router.post(
-  upload.single("file") as any,
-  async (req: MulterRequest, res: NextApiResponse) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ error: "No file provided" })
-      }
-
-      const { prefix = "" } = req.query
-      // Preserve the original filename
-      const originalName = req.file.originalname
-      const fileKey = prefix ? `${prefix}${originalName}` : originalName
-
-      let fileBuffer: Buffer
-
-      // Only process images with sharp, pass other files through directly
-      if (IMAGE_MIME_TYPES.includes(req.file.mimetype)) {
-        fileBuffer = await sharp(req.file.buffer)
-          .resize({ height: 1920, width: 1080, fit: "inside", withoutEnlargement: true })
-          .toBuffer()
-      } else {
-        fileBuffer = req.file.buffer
-      }
-
-      await uploadFile(fileBuffer, fileKey, req.file.mimetype)
-
-      return res.status(201).json({
-        success: true,
-        fileName: originalName,
-        originalName,
-        mimetype: req.file.mimetype,
-        size: fileBuffer.length,
-        awsConfigured: isAwsConfigured(),
-      })
-    } catch (error) {
-      console.error("Upload error:", error)
-      return res.status(500).json({
-        error: "Upload failed",
-        details:
-          error instanceof Error ? error.message : "Unknown error occurred",
-      })
-    }
-  }
-)
-
-router.get((_req: MulterRequest, res: NextApiResponse) => {
-  return res.status(200).json({
-    message: "Upload API ready",
-    awsConfigured: isAwsConfigured(),
-  })
-})
+const RESOURCES_DIR = path.join(process.cwd(), "public", "resources")
 
 export const config = {
   api: {
@@ -84,15 +11,92 @@ export const config = {
   },
 }
 
-export default router.handler({
-  onError: (err: any, _req, res) => {
-    console.error(err?.stack || err)
-    res.status(500).json({
-      error: "Internal server error",
-      message: err instanceof Error ? err.message : "Unknown error",
+async function parseForm(
+  req: NextApiRequest
+): Promise<{ fields: any; files: any }> {
+  const form = new IncomingForm({
+    uploadDir: RESOURCES_DIR,
+    keepExtensions: true,
+    multiples: true,
+  })
+
+  return new Promise((resolve, reject) => {
+    form.parse(req, (err, fields, files) => {
+      if (err) reject(err)
+      else resolve({ fields: fields as any, files: files as any })
     })
-  },
-  onNoMatch: (_req, res) => {
-    res.status(404).json({ error: "Endpoint not found" })
-  },
-})
+  })
+}
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" })
+  }
+
+  try {
+    // Ensure resources directory exists
+    if (!fs.existsSync(RESOURCES_DIR)) {
+      fs.mkdirSync(RESOURCES_DIR, { recursive: true })
+    }
+
+    const { fields, files } = await parseForm(req)
+    const dir = Array.isArray(fields.dir) ? fields.dir[0] : (fields.dir as string) || ""
+
+    let uploadDir = RESOURCES_DIR
+    if (dir) {
+      uploadDir = path.join(RESOURCES_DIR, dir)
+    }
+
+    // Security: prevent path traversal
+    if (!uploadDir.startsWith(RESOURCES_DIR)) {
+      return res.status(403).json({ error: "Access denied" })
+    }
+
+    // Create upload directory if it doesn't exist
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true })
+    }
+
+    let uploadedCount = 0
+
+    // Move files to the upload directory, preserving relative paths for folder uploads
+    for (const fileKey in files) {
+      const fileArray = Array.isArray(files[fileKey]) ? files[fileKey] : [files[fileKey]]
+
+      for (const file of fileArray) {
+        let fileName = file.originalFilename || path.basename(file.filepath)
+        let finalPath = path.join(uploadDir, fileName)
+
+        // Support for webkitRelativePath - preserve folder structure
+        if (file.webkitRelativePath) {
+          const relativePath = file.webkitRelativePath.split("/").slice(0, -1).join("/")
+          if (relativePath) {
+            const nestedDir = path.join(uploadDir, relativePath)
+            if (!fs.existsSync(nestedDir)) {
+              fs.mkdirSync(nestedDir, { recursive: true })
+            }
+            finalPath = path.join(nestedDir, path.basename(fileName))
+          }
+        }
+
+        // Security: prevent path traversal
+        if (!finalPath.startsWith(RESOURCES_DIR)) {
+          return res.status(403).json({ error: "Access denied" })
+        }
+
+        // Move file from temp location to final location
+        fs.renameSync(file.filepath, finalPath)
+        uploadedCount++
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `${uploadedCount} file(s) uploaded successfully`,
+      uploadedCount,
+    })
+  } catch (error) {
+    console.error("Upload error:", error)
+    res.status(500).json({ error: "Failed to upload files" })
+  }
+}

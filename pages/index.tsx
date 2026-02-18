@@ -1,8 +1,6 @@
 "use client"
 
 import React, { useState, ChangeEvent, useEffect } from "react"
-import axios, { AxiosError } from "axios"
-import { GetServerSideProps } from "next"
 
 import { Header } from "../components/S3Explorer/Header"
 import { BreadcrumbNav } from "../components/S3Explorer/BreadcrumbNav"
@@ -10,46 +8,38 @@ import { CreateFolderForm } from "../components/S3Explorer/CreateFolderForm"
 import { UploadProgress } from "../components/S3Explorer/UploadProgress"
 import { MessageAlert } from "../components/S3Explorer/MessageAlert"
 import { FileGrid } from "../components/S3Explorer/FileGrid"
-import { S3Item, UploadResponse } from "../components/S3Explorer/types"
+import type { FileItem } from "../components/S3Explorer/types"
 
-interface S3ExplorerProps {
-  defaultPrefix: string
-}
-
-export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>) {
-  const [currentPrefix, setCurrentPrefix] = useState(defaultPrefix)
-  const [items, setItems] = useState<S3Item[]>([])
+export default function FileManager() {
+  const [currentPath, setCurrentPath] = useState("")
+  const [items, setItems] = useState<FileItem[]>([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [showCreateFolder, setShowCreateFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
-  const [rootPrefix] = useState(defaultPrefix)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
 
-  // Load items when prefix changes
+  // Load items when path changes
   useEffect(() => {
     loadItems()
-  }, [currentPrefix])
+  }, [currentPath])
 
   const loadItems = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await axios.get("/api/files", {
-        params: { prefix: currentPrefix },
-      })
-      setItems(response.data.items)
-    } catch (err) {
-      const axiosError = err as AxiosError<any>
-      const data = axiosError.response?.data
-      if (data?.error === "permission_denied") {
-        setError(data.message)
-      } else {
-        console.error("Error loading items:", err)
-        setError("Falha ao listar os arquivos do bucket.")
+      const response = await fetch(`/api/manager?dir=${encodeURIComponent(currentPath)}`)
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || "Failed to load files")
       }
+      const data = await response.json()
+      setItems(data.items)
+    } catch (err) {
+      console.error("Error loading items:", err)
+      setError(err instanceof Error ? err.message : "Failed to load files")
     } finally {
       setLoading(false)
     }
@@ -64,27 +54,23 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
       setError(null)
       setUploadProgress(0)
 
-      // Upload files sequentially
       for (let i = 0; i < files.length; i++) {
         const file = files[i]
         const formData = new FormData()
         formData.append("file", file)
 
-        await axios.post<UploadResponse>("/api/upload", formData, {
-          params: { prefix: currentPrefix },
-          headers: { "Content-Type": "multipart/form-data" },
-          onUploadProgress: (progressEvent) => {
-            const total = progressEvent.total ?? progressEvent.loaded
-            const fileProgress = Math.round((progressEvent.loaded / total) * 100)
-            // Scale progress across all files
-            const overallProgress = Math.round(
-              ((i / files.length) * 100) + (fileProgress / files.length)
-            )
-            setUploadProgress(overallProgress)
-          },
+        const response = await fetch(`/api/upload?dir=${encodeURIComponent(currentPath)}`, {
+          method: "POST",
+          body: formData,
         })
 
+        if (!response.ok) {
+          const data = await response.json()
+          throw new Error(data.error || "Upload failed")
+        }
+
         setMessage(`✅ ${file.name} enviado!`)
+        setUploadProgress(Math.round(((i + 1) / files.length) * 100))
       }
 
       setUploadProgress(100)
@@ -93,8 +79,7 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
 
       setTimeout(() => setUploadProgress(null), 1500)
     } catch (err) {
-      const axiosError = err as AxiosError<any>
-      setError(axiosError.response?.data?.details || "Upload failed")
+      setError(err instanceof Error ? err.message : "Upload failed")
       setUploadProgress(null)
     } finally {
       setUploading(false)
@@ -114,31 +99,28 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
 
       for (let i = 0; i < fileArray.length; i++) {
         const file = fileArray[i]
-        // Use webkitRelativePath to preserve folder structure
         const relativePath = (file as any).webkitRelativePath || file.name
-        // Remove the root folder name from the path
         const pathParts = relativePath.split("/")
         const filePathInFolder = pathParts.slice(1).join("/")
 
-        if (!filePathInFolder) continue // Skip folder entries
+        if (!filePathInFolder) continue
 
+        const folderPath = currentPath + (filePathInFolder.substring(0, filePathInFolder.lastIndexOf("/") + 1) || "")
         const formData = new FormData()
         formData.append("file", file)
 
-        await axios.post<UploadResponse>("/api/upload", formData, {
-          params: { prefix: currentPrefix + filePathInFolder.substring(0, filePathInFolder.lastIndexOf("/") + 1) || currentPrefix },
-          headers: { "Content-Type": "multipart/form-data" },
-          onUploadProgress: (progressEvent) => {
-            const total = progressEvent.total ?? progressEvent.loaded
-            const fileProgress = Math.round((progressEvent.loaded / total) * 100)
-            const overallProgress = Math.round(
-              ((i / fileArray.length) * 100) + (fileProgress / fileArray.length)
-            )
-            setUploadProgress(overallProgress)
-          },
+        const response = await fetch(`/api/upload?dir=${encodeURIComponent(folderPath)}`, {
+          method: "POST",
+          body: formData,
         })
 
+        if (!response.ok) {
+          const data = await response.json()
+          throw new Error(data.error || "Upload failed")
+        }
+
         setMessage(`✅ ${filePathInFolder} enviado!`)
+        setUploadProgress(Math.round(((i + 1) / fileArray.length) * 100))
       }
 
       setUploadProgress(100)
@@ -147,35 +129,59 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
 
       setTimeout(() => setUploadProgress(null), 1500)
     } catch (err) {
-      const axiosError = err as AxiosError<any>
-      setError(axiosError.response?.data?.details || "Upload failed")
+      setError(err instanceof Error ? err.message : "Upload failed")
       setUploadProgress(null)
     } finally {
       setUploading(false)
     }
   }
 
-  const handleDelete = async (key: string, isFolder: boolean) => {
-    if (!confirm(`Delete this ${isFolder ? "folder and all its contents" : "file"}?`)) return
+  const handleDelete = async (filePath: string, isFolder: boolean) => {
+    if (
+      !confirm(
+        `Delete this ${isFolder ? "folder and all its contents" : "file"}?`
+      )
+    )
+      return
 
     try {
-      const response = await axios.delete("/api/files", { params: { key } })
-      setMessage(response.data?.message || "Deleted successfully")
+      const response = await fetch(`/api/manager?path=${encodeURIComponent(filePath)}`, {
+        method: "DELETE",
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || "Failed to delete")
+      }
+
+      const data = await response.json()
+      setMessage(data.message)
       await loadItems()
     } catch (err) {
-      const axiosError = err as AxiosError<any>
-      setError(axiosError.response?.data?.error || "Failed to delete")
+      setError(err instanceof Error ? err.message : "Failed to delete")
     }
   }
 
-  const handleDownload = async (key: string, name: string) => {
+  const handleDownload = async (filePath: string, name: string) => {
     try {
-      const response = await axios.get("/api/files", { params: { key } })
-      if (response.data.url) {
-        window.open(response.data.url, "_blank")
+      const response = await fetch(`/api/download?path=${encodeURIComponent(filePath)}`)
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || "Failed to download")
       }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = name
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
     } catch (err) {
-      setError("Failed to download")
+      setError(err instanceof Error ? err.message : "Failed to download")
     }
   }
 
@@ -187,32 +193,38 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
 
     try {
       setError(null)
-      await axios.post("/api/files", {
-        action: "createFolder",
-        prefix: currentPrefix,
-        folderName: newFolderName,
+      const response = await fetch("/api/manager", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "createFolder",
+          dir: currentPath,
+          folderName: newFolderName,
+        }),
       })
-      setMessage(`✅ Folder "${newFolderName}" created`)
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || "Failed to create folder")
+      }
+
+      const data = await response.json()
+      setMessage(data.message)
       setNewFolderName("")
       setShowCreateFolder(false)
       await loadItems()
     } catch (err) {
-      const axiosError = err as AxiosError<any>
-      setError(axiosError.response?.data?.error || "Failed to create folder")
+      setError(err instanceof Error ? err.message : "Failed to create folder")
     }
   }
 
   const getBreadcrumbs = () => {
-    const relativePath = currentPrefix
-      .substring(rootPrefix.length)
-      .split("/")
-      .filter(Boolean)
-
+    const parts = currentPath.split("/").filter(Boolean)
     return [
-      { name: "Root", prefix: rootPrefix },
-      ...relativePath.map((part, i) => ({
+      { name: "Root", prefix: "" },
+      ...parts.map((part, i) => ({
         name: part,
-        prefix: rootPrefix + relativePath.slice(0, i + 1).join("/") + "/",
+        prefix: parts.slice(0, i + 1).join("/") + "/",
       })),
     ]
   }
@@ -242,7 +254,7 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
 
         <BreadcrumbNav
           breadcrumbs={getBreadcrumbs()}
-          onNavigate={setCurrentPrefix}
+          onNavigate={(path) => setCurrentPath(path)}
         />
       </div>
 
@@ -261,24 +273,11 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
         <FileGrid
           items={items}
           loading={loading}
-          onFolderClick={setCurrentPrefix}
+          onFolderClick={(path) => setCurrentPath(path)}
           onDownloadClick={handleDownload}
           onDeleteClick={handleDelete}
         />
       </div>
     </div>
   )
-}
-
-export const getServerSideProps: GetServerSideProps<
-  S3ExplorerProps
-> = async () => {
-  // Import server-side only
-  const { defaultPrefix } = await import("../server/s3")
-
-  return {
-    props: {
-      defaultPrefix,
-    },
-  }
 }
