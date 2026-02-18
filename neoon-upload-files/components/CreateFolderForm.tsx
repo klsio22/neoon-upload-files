@@ -14,7 +14,7 @@ export function CreateFolderForm({
   onFolderNameChange,
   onCreateClick,
   onCancelClick,
-}: CreateFolderFormProps) {
+}: Readonly<CreateFolderFormProps>) {
   if (!isOpen) return null
 
   return (
@@ -24,7 +24,7 @@ export function CreateFolderForm({
           type="text"
           value={folderName}
           onChange={(e: ChangeEvent<HTMLInputElement>) => onFolderNameChange(e.target.value)}
-          onKeyPress={(e) => {
+          onKeyDown={(e) => {
             if (e.key === "Enter") onCreateClick()
           }}
           placeholder="Folder name..."
