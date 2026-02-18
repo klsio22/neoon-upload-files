@@ -51,7 +51,7 @@ export function FileGrid({
                   )
                 }}
               >
-                <div className="text-2xl">📁</div>
+                <div className="text-2xl">•</div>
                 <span className="font-medium text-gray-900 truncate group-hover:text-blue-600">
                   {item.name}
                 </span>

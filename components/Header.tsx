@@ -17,7 +17,7 @@ export function Header({ onCreateFolderToggle }: HeaderProps) {
               onClick={onCreateFolderToggle}
               className="btn btn-success btn-sm gap-2"
             >
-              📁 New Folder
+              New Folder
             </button>
             <LogoutButton />
           </div>

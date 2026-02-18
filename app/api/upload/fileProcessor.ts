@@ -43,7 +43,6 @@ function processFileMove(
     // Fall back to copy + unlink
     const error = err as { code?: string };
     if (error?.code === 'EXDEV') {
-      console.log(`⚠️ Cross-device detected, using copy+unlink instead of rename`);
       fs.copyFileSync(file.filepath, finalPath);
       fs.unlinkSync(file.filepath);
     } else {
@@ -57,11 +56,9 @@ function logFileUpload(
   fileSize: number,
   uploadedCount: number,
 ): void {
-  const sizeKB = (fileSize / 1024).toFixed(2);
-  console.log(`✓ Uploaded: ${relativePath} (${sizeKB}KB)`);
-
+  // Only log progress every 100 files
   if (uploadedCount % 100 === 0) {
-    console.log(`⏳ Processados: ${uploadedCount} arquivos...`);
+    console.log(`Progress: ${uploadedCount} files processed...`);
   }
 }
 
@@ -71,30 +68,24 @@ export function processFile(
   fileIndex: number,
 ): boolean {
   if (!file?.filepath) {
-    console.warn(`⚠️ Skipping invalid file object at index ${fileIndex}`);
     return false;
   }
 
   try {
-    console.log(`🔍 File object: filename=${file.originalFilename}, filepath=${file.filepath}`);
     const relativePath = getRelativePath(file, context.filePathsMap, fileIndex);
-    console.log(`📍 Relative path: ${relativePath}`);
     const finalPath = path.join(context.uploadDir, relativePath);
-    console.log(`📍 Final path: ${finalPath}`);
 
     if (!validateFinalPath(finalPath)) {
-      console.warn(`❌ Final path validation failed for: ${finalPath}`);
+      console.error(`Error: Invalid file path for: ${finalPath}`);
       return false;
     }
 
-    console.log(`🚀 About to move file from ${file.filepath} to ${finalPath}`);
     processFileMove(file, finalPath);
     logFileUpload(relativePath, file.size, fileIndex + 1);
-    console.log(`✨ File successfully moved and logged`);
 
     return true;
   } catch (fileError) {
-    console.error(`Failed to process file ${file?.originalFilename}:`, fileError);
+    console.error(`Error processing file ${file?.originalFilename}:`, fileError);
     return false;
   }
 }
@@ -107,10 +98,6 @@ export function processFiles(
   let uploadedCount = 0;
   let fileIndex = 0;
 
-  console.log(`📂 Processing files. uploadDir: ${uploadDir}`);
-  console.log(`📊 File keys in batch: ${Object.keys(files).length}`);
-  console.log(`🗂️ filePathsMap: ${JSON.stringify(filePathsMap)}`);
-
   const context: FileProcessingContext = {
     uploadDir,
     filePathsMap,
@@ -122,21 +109,14 @@ export function processFiles(
       ? files[fileKey]
       : [files[fileKey]];
 
-    console.log(`🔑 Processing fileKey: ${fileKey}, array length: ${fileArray.length}`);
-
     for (const file of fileArray) {
-      console.log(`📄 Processing file at index ${fileIndex}: ${(file as FormidableFile | undefined)?.originalFilename || 'unknown'}`);
       const wasProcessed = processFile(file as FormidableFile | undefined, context, fileIndex);
       if (wasProcessed) {
         uploadedCount++;
-        console.log(`✅ File processed successfully. Total uploaded: ${uploadedCount}`);
-      } else {
-        console.warn(`❌ File at index ${fileIndex} failed to process`);
       }
       fileIndex++;
     }
   }
 
-  console.log(`🏁 Finished processing files. Total uploaded: ${uploadedCount}`);
   return uploadedCount;
 }

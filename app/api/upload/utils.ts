@@ -37,7 +37,7 @@ export function parseFilePathsMap(
       console.warn('⚠️ filePaths metadata is not a valid string', filePathsStr);
     }
   } catch (e) {
-    console.warn('⚠️ Could not parse filePaths metadata', e);
+    console.warn('Warning: Could not parse filePaths metadata', e);
   }
   return filePathsMap;
 }
@@ -65,9 +65,8 @@ export function scheduleTempCleanup(tmpDir: string): void {
     if (fs.existsSync(tmpDir)) {
       try {
         fs.rmSync(tmpDir, { recursive: true, force: true });
-        console.log(`🧹 Diretório temporário limpado`);
       } catch (e) {
-        console.error('Warning: Failed to cleanup temp files:', e);
+        console.error('Error: Failed to cleanup temp files:', e);
       }
     }
   });
