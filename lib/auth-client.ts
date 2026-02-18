@@ -13,21 +13,6 @@ export async function signIn(email: string, password: string) {
   return response.json();
 }
 
-export async function signUp(email: string, password: string, name: string) {
-  const response = await fetch("/api/auth/sign-up", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, name }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || "Sign up failed");
-  }
-
-  return response.json();
-}
-
 export async function logout() {
   const response = await fetch("/api/auth/logout", {
     method: "POST",
@@ -53,7 +38,6 @@ export async function getSession() {
 
 export const authClient = {
   signIn,
-  signUp,
   logout,
   getSession,
 };

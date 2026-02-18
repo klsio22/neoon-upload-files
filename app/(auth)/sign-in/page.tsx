@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { SubmitEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
@@ -12,13 +11,13 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleSignIn = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const data = await authClient.signIn(email, password);
+      await authClient.signIn(email, password);
       router.push("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed");
@@ -29,74 +28,60 @@ export default function SignInPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600 px-4">
-      <div className="w-full max-w-md">
-        <div className="card bg-base-100 shadow-xl">
-          <div className="card-body">
-            <h2 className="card-title text-2xl font-bold text-center mb-6">
-              Sign In
-            </h2>
+      <fieldset className="fieldset bg-base-200 border-base-300 rounded-box w-xs border p-4">
 
-            {error && (
-              <div className="alert alert-error mb-4">
-                <div className="flex">
-                  <span>{error}</span>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleSignIn} className="space-y-4">
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Email</span>
-                </label>
-                <input
-                  type="email"
-                  placeholder="your@email.com"
-                  className="input input-bordered"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Password</span>
-                </label>
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  className="input input-bordered"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn btn-primary w-full"
-              >
-                {loading ? (
-                  <span className="loading loading-spinner loading-sm" />
-                ) : (
-                  "Sign In"
-                )}
-              </button>
-            </form>
-
-            <div className="divider my-4">OR</div>
-
-            <p className="text-center text-sm">
-              Don&apos;t have an account?{" "}
-              <Link href="/sign-up" className="link link-primary font-semibold">
-                Sign Up
-              </Link>
-            </p>
+        {error && (
+          <div className="alert alert-error mb-4">
+            <div className="flex">
+              <span>{error}</span>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+
+        <form onSubmit={handleSignIn} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="label">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              className="input"
+              placeholder="your@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="label">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              className="input"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn btn-neutral mt-4 w-full"
+          >
+            {loading ? (
+              <span className="loading loading-spinner loading-sm" />
+            ) : (
+              "Login"
+            )}
+          </button>
+        </form>
+      </fieldset>
     </div>
   );
 }

@@ -63,41 +63,7 @@ export async function signIn(email: string, password: string) {
   };
 }
 
-export async function signUp(email: string, password: string, name: string) {
-  const existing = await prisma.user.findUnique({
-    where: { email },
-  });
 
-  if (existing) {
-    return { error: "Email already in use" };
-  }
-
-  const hashedPassword = await hashPassword(password);
-  const user = await prisma.user.create({
-    data: {
-      email,
-      password: hashedPassword,
-      name,
-    },
-  });
-
-  const token = await createToken(user.id);
-  const cookieStore = await cookies();
-  cookieStore.set("auth_token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 7 * 24 * 60 * 60,
-  });
-
-  return {
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-    },
-  };
-}
 
 export async function getSession() {
   const cookieStore = await cookies();
