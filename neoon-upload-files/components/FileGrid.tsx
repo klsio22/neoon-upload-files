@@ -15,7 +15,7 @@ export function FileGrid({
   onFolderClick,
   onDownloadClick,
   onDeleteClick,
-}: FileGridProps) {
+}: Readonly<FileGridProps>) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -41,23 +41,29 @@ export function FileGrid({
         >
           <div className="p-4">
             {/* Icon and Name */}
-            <div
-              className="flex items-center gap-3 mb-3 cursor-pointer group"
-              onClick={() => {
-                if (item.type === "folder") {
+            {item.type === "folder" ? (
+              <button
+                type="button"
+                className="flex items-center gap-3 mb-3 cursor-pointer group w-full text-left bg-transparent border-0 p-0"
+                onClick={() => {
                   onFolderClick(
                     item.path.endsWith("/") ? item.path : item.path + "/"
                   )
-                }
-              }}
-            >
-              <div className="text-2xl">
-                {item.type === "folder" ? "📁" : getFileIcon(item.name)}
+                }}
+              >
+                <div className="text-2xl">📁</div>
+                <span className="font-medium text-gray-900 truncate group-hover:text-blue-600">
+                  {item.name}
+                </span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-3 mb-3 group">
+                <div className="text-2xl">{getFileIcon(item.name)}</div>
+                <span className="font-medium text-gray-900 truncate group-hover:text-blue-600">
+                  {item.name}
+                </span>
               </div>
-              <span className="font-medium text-gray-900 truncate group-hover:text-blue-600">
-                {item.name}
-              </span>
-            </div>
+            )}
 
             {/* File Info */}
             {item.type === "file" && (
@@ -74,6 +80,14 @@ export function FileGrid({
                   className="flex-1 text-sm bg-blue-50 text-blue-600 py-1 rounded hover:bg-blue-100 transition"
                 >
                   Download
+                </button>
+              )}
+              {item.type === "folder" && (
+                <button
+                  onClick={() => onDownloadClick(item.path, item.name)}
+                  className="flex-1 text-sm bg-blue-50 text-blue-600 py-1 rounded hover:bg-blue-100 transition"
+                >
+                  Download .zip
                 </button>
               )}
               <button

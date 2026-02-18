@@ -16,6 +16,7 @@ export default function FileManager() {
   const [items, setItems] = useState<FileItem[]>([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [downloading, setDownloading] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [showCreateFolder, setShowCreateFolder] = useState(false)
@@ -126,6 +127,8 @@ export default function FileManager() {
 
   const handleDownload = async (filePath: string, name: string) => {
     try {
+      setDownloading(name)
+      setError(null)
       const response = await fetch(`/api/download?path=${encodeURIComponent(filePath)}`)
 
       if (!response.ok) {
@@ -134,16 +137,19 @@ export default function FileManager() {
       }
 
       const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
+      const url = globalThis.URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      a.download = name
+      a.download = name.endsWith(".zip") ? name : `${name}.zip`
       document.body.appendChild(a)
       a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
+      globalThis.URL.revokeObjectURL(url)
+      a.remove()
+      setMessage(`📦 Download de "${name}" concluído!`)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to download")
+    } finally {
+      setDownloading(null)
     }
   }
 
@@ -205,6 +211,20 @@ export default function FileManager() {
         <DropZone isUploading={uploading} onUpload={handleUpload} />
 
         <UploadProgress progress={uploadProgress} />
+
+        {downloading && (
+          <div className="fixed right-4 bottom-4 z-50 w-80 max-w-full">
+            <div className="card bg-base-100 shadow p-4">
+              <div className="flex items-center gap-3">
+                <span className="loading loading-spinner loading-md text-info" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-white">Gerando download...</p>
+                  <p className="text-xs text-gray-500 truncate">{downloading}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <BreadcrumbNav breadcrumbs={getBreadcrumbs()} onNavigate={(path) => setCurrentPath(path)} />
 

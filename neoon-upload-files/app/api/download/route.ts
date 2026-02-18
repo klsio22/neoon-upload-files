@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import fs from "node:fs"
 import path from "node:path"
+import archiver from "archiver"
 
 const RESOURCES_DIR = path.join(process.cwd(), "public", "resources")
 
@@ -27,8 +28,11 @@ export async function GET(request: NextRequest) {
     }
 
     const stats = fs.statSync(fullPath)
-    if (!stats.isFile()) {
-      return NextResponse.json({ error: "Cannot download a directory" }, { status: 400 })
+    const isFolder = stats.isDirectory()
+    
+    // Handle folder download as zip
+    if (isFolder) {
+      return downloadFolderAsZip(fullPath, filePath)
     }
 
     const fileSize = stats.size
@@ -37,8 +41,8 @@ export async function GET(request: NextRequest) {
 
     if (range) {
       const parts = range.replace(/bytes=/, "").split("-")
-      const start = parseInt(parts[0], 10)
-      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1
+      const start = Number.parseInt(parts[0], 10)
+      const end = parts[1] ? Number.parseInt(parts[1], 10) : fileSize - 1
       const chunkSize = end - start + 1
 
       const stream = fs.createReadStream(fullPath, { start, end })
@@ -84,4 +88,38 @@ export async function GET(request: NextRequest) {
     console.error("Download error:", error)
     return NextResponse.json({ error: "Failed to download file" }, { status: 500 })
   }
+}
+
+function downloadFolderAsZip(fullPath: string, folderPath: string): NextResponse {
+  return new NextResponse(
+    new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          const archive = archiver("zip", { zlib: { level: 6 } })
+          const folderName = path.basename(fullPath)
+
+          archive.on("data", (chunk: Buffer) => controller.enqueue(new Uint8Array(chunk)))
+          archive.on("end", () => controller.close())
+          archive.on("error", (err: Error) => {
+            console.error("Archive error:", err)
+            controller.error(err)
+          })
+
+          // Add entire folder to archive
+          archive.directory(fullPath, folderName)
+          await archive.finalize()
+        } catch (err) {
+          console.error("Zip creation error:", err)
+          controller.error(err)
+        }
+      },
+    }),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "application/zip",
+        "Content-Disposition": `attachment; filename="${path.basename(folderPath)}.zip"`,
+      },
+    }
+  )
 }
