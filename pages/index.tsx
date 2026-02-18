@@ -101,6 +101,60 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
     }
   }
 
+  const handleFolderUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files
+    if (!files || files.length === 0) return
+
+    try {
+      setUploading(true)
+      setError(null)
+      setUploadProgress(0)
+
+      const fileArray = Array.from(files)
+
+      for (let i = 0; i < fileArray.length; i++) {
+        const file = fileArray[i]
+        // Use webkitRelativePath to preserve folder structure
+        const relativePath = (file as any).webkitRelativePath || file.name
+        // Remove the root folder name from the path
+        const pathParts = relativePath.split("/")
+        const filePathInFolder = pathParts.slice(1).join("/")
+
+        if (!filePathInFolder) continue // Skip folder entries
+
+        const formData = new FormData()
+        formData.append("file", file)
+
+        await axios.post<UploadResponse>("/api/upload", formData, {
+          params: { prefix: currentPrefix + filePathInFolder.substring(0, filePathInFolder.lastIndexOf("/") + 1) || currentPrefix },
+          headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: (progressEvent) => {
+            const total = progressEvent.total ?? progressEvent.loaded
+            const fileProgress = Math.round((progressEvent.loaded / total) * 100)
+            const overallProgress = Math.round(
+              ((i / fileArray.length) * 100) + (fileProgress / fileArray.length)
+            )
+            setUploadProgress(overallProgress)
+          },
+        })
+
+        setMessage(`✅ ${filePathInFolder} enviado!`)
+      }
+
+      setUploadProgress(100)
+      await loadItems()
+      event.target.value = ""
+
+      setTimeout(() => setUploadProgress(null), 1500)
+    } catch (err) {
+      const axiosError = err as AxiosError<any>
+      setError(axiosError.response?.data?.details || "Upload failed")
+      setUploadProgress(null)
+    } finally {
+      setUploading(false)
+    }
+  }
+
   const handleDelete = async (key: string, isFolder: boolean) => {
     if (!confirm(`Delete this ${isFolder ? "folder and all its contents" : "file"}?`)) return
 
@@ -168,6 +222,7 @@ export default function S3Explorer({ defaultPrefix }: Readonly<S3ExplorerProps>)
       <Header
         onCreateFolderToggle={() => setShowCreateFolder(!showCreateFolder)}
         onFileSelect={handleFileUpload}
+        onFolderSelect={handleFolderUpload}
         isUploading={uploading}
       />
 
